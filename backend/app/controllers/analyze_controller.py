@@ -1,0 +1,69 @@
+import uuid
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from config import Settings, get_settings
+from database import get_db
+from models.scam_report import ScamReport
+from schemas.analysis import AnalyzeResponse
+from services.genai_service import analyze_content
+
+router = APIRouter(prefix="/api/v1", tags=["analysis"])
+
+
+@router.post("/analyze", response_model=AnalyzeResponse)
+async def analyze_submission(
+    text: str | None = Form(default=None),
+    file: UploadFile | None = File(default=None),
+    source: str = Form(default="check_message"),
+    user_id: str | None = Form(default=None),
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> AnalyzeResponse:
+    """Analyze text, audio, or image input and persist transcript + verdict only."""
+    file_bytes: bytes | None = None
+    mime_type: str | None = None
+
+    if file is not None:
+        # Read into memory for analysis only; raw audio/media is never stored.
+        file_bytes = await file.read()
+        mime_type = file.content_type or "application/octet-stream"
+
+    if not text and not file_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Provide text or a file (audio or image) to analyze.",
+        )
+
+    try:
+        result = analyze_content(
+            settings=settings,
+            text=text,
+            file_bytes=file_bytes,
+            mime_type=mime_type,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+
+    report_id = str(uuid.uuid4())
+    report = ScamReport(
+        id=report_id,
+        user_id=user_id,
+        source=source,
+        transcript=result.transcript,
+        detected_language=result.detected_language,
+        risk_level=result.risk_level,
+        scam_category=result.scam_category,
+        indicators=result.indicators,
+        confidence=result.confidence,
+        spoken_summary=result.spoken_summary,
+        advice_steps=result.advice_steps,
+    )
+    db.add(report)
+    await db.commit()
+
+    return result.model_copy(update={"report_id": report.id})

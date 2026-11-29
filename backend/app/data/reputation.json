@@ -1,0 +1,43 @@
+{
+  "phones": {
+    "+919999000111": {
+      "category": "digital_arrest",
+      "risk_hint": "HIGH",
+      "notes": "Reported impersonating CBI/police for digital arrest extortion"
+    },
+    "+918888777666": {
+      "category": "fake_kyc",
+      "risk_hint": "HIGH",
+      "notes": "Reported requesting bank OTP and AnyDesk installation"
+    },
+    "+917777666555": {
+      "category": "courier_fraud",
+      "risk_hint": "HIGH",
+      "notes": "Reported claiming seized FedEx/customs parcel"
+    }
+  },
+  "upis": {
+    "cbi-fine@okaxis": {
+      "category": "digital_arrest",
+      "risk_hint": "HIGH",
+      "notes": "Known mule UPI handle used in fake arrest settlements"
+    },
+    "kyc-verify@ybl": {
+      "category": "fake_kyc",
+      "risk_hint": "HIGH",
+      "notes": "Known fraudulent KYC collection UPI handle"
+    }
+  },
+  "urls": {
+    "sbi-kyc-update-alert.example": {
+      "category": "fake_kyc",
+      "risk_hint": "HIGH",
+      "notes": "Phishing domain mimicking SBI KYC portal"
+    },
+    "indiapost-customs-fee.example": {
+      "category": "courier_fraud",
+      "risk_hint": "HIGH",
+      "notes": "Phishing domain requesting fake customs clearance fee"
+    }
+  }
+}

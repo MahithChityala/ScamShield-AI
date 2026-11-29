@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 
 from config import get_settings
+from controllers.analyze_controller import router as analyze_router
 from controllers.health_controller import router as health_router
 
 
@@ -9,6 +10,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
     application = FastAPI(title=settings.app_name)
     application.include_router(health_router)
+    application.include_router(analyze_router)
     return application
 
 
