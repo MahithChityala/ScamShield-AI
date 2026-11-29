@@ -100,7 +100,10 @@ def analyze_content(
         ),
     )
 
-    raw_data = json.loads(response.text or "{}")
+    try:
+        raw_data = json.loads(response.text or "{}")
+    except json.JSONDecodeError as exc:
+        raise ValueError("Model returned invalid JSON response") from exc
     combined_text = f"{text or ''} {raw_data.get('transcript', '')}".strip()
     rep_result = check_reputation(combined_text)
     rep_matches = [ReputationMatch(**m) for m in rep_result.get("matches", [])]

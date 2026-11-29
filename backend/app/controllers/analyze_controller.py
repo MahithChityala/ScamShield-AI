@@ -1,3 +1,4 @@
+import asyncio
 import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
@@ -8,6 +9,8 @@ from database import get_db
 from models.scam_report import ScamReport
 from schemas.analysis import AnalyzeResponse
 from services.genai_service import analyze_content
+
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 router = APIRouter(prefix="/api/v1", tags=["analysis"])
 
@@ -27,7 +30,12 @@ async def analyze_submission(
 
     if file is not None:
         # Read into memory for analysis only; raw audio/media is never stored.
-        file_bytes = await file.read()
+        file_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
+        if len(file_bytes) > MAX_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                detail="Uploaded file exceeds 10 MB limit.",
+            )
         mime_type = file.content_type or "application/octet-stream"
 
     if not text and not file_bytes:
@@ -37,7 +45,8 @@ async def analyze_submission(
         )
 
     try:
-        result = analyze_content(
+        result = await asyncio.to_thread(
+            analyze_content,
             settings=settings,
             text=text,
             file_bytes=file_bytes,

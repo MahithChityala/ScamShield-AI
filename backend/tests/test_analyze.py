@@ -206,3 +206,22 @@ def test_post_analyze_accepts_audio_file_without_storing_raw_audio(
     persisted_report = mock_session.add.call_args.args[0]
     assert persisted_report.transcript == "Sir share OTP now"
     assert not hasattr(persisted_report, "raw_audio")
+
+
+def test_genai_service_raises_value_error_on_invalid_json(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """genai_service should raise ValueError if Gemini returns malformed JSON."""
+    from services import genai_service
+
+    fake_client = MagicMock()
+    fake_client.models.generate_content.return_value = SimpleNamespace(text="not-json")
+    monkeypatch.setattr(genai_service, "_build_genai_client", lambda api_key: fake_client)
+
+    settings = Settings(
+        _env_file=None,
+        gemini_api_key="test-key",
+        gemini_text_model="gemini-test-model",
+    )
+    with pytest.raises(ValueError, match="invalid JSON"):
+        genai_service.analyze_content(settings=settings, text="test")
