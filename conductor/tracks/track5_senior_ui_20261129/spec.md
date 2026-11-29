@@ -1,7 +1,7 @@
 # Specification: Track 5 — Senior UI
 
 ## Overview
-Build the accessible React + Vite + Tailwind CSS PWA single-page application designed for Indian senior citizens (55+) and first-time smartphone users.
+Build the accessible React + Vite + CSS (vanilla CSS / CSS Modules, no Tailwind CSS) PWA single-page application designed for Indian senior citizens (55+) and first-time smartphone users.
 
 ## Functional Requirements
 1. **Accessibility & Design System:**

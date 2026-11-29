@@ -1,6 +1,6 @@
 # Technology Stack — ScamShield AI
 
-- **Frontend:** React + Vite, Tailwind CSS, `react-router-dom`, `lucide-react`. PWA. Audio capture with an `AudioWorklet` (16 kHz mono PCM, 100 ms chunks); playback queue for 24 kHz PCM.
+- **Frontend:** React + Vite, vanilla CSS / CSS Modules (no Tailwind CSS), `react-router-dom`, `lucide-react`. PWA. Audio capture with an `AudioWorklet` (16 kHz mono PCM, 100 ms chunks); playback queue for 24 kHz PCM.
 - **Backend:** Python FastAPI managed with `uv`. MVC layout: `models/`, `schemas/`, `controllers/`, `services/`.
 - **Database:** PostgreSQL, async SQLAlchemy, Alembic. Tables: `users`, `guardians`, `scam_reports`, `alerts`, `pilot_logs`.
 - **AI:** Official `google-genai` SDK directly. **No LangChain.**

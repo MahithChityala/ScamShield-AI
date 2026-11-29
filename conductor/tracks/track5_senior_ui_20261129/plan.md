@@ -1,10 +1,10 @@
 # Implementation Plan: Track 5 — Senior UI
 
-## Phase 1: React + Vite + Tailwind PWA Shell & Accessibility Theme
+## Phase 1: React + Vite + CSS PWA Shell & Accessibility Theme
 - [ ] Task: Write failing tests for routing, theme typography/contrast tokens, and offline speech card
   - [ ] Set up Vitest + React Testing Library in `frontend/`
   - [ ] Write tests for routes and offline card `speechSynthesis` trigger
-- [ ] Task: Scaffold `frontend/` with Vite, React, Tailwind CSS, `react-router-dom`, `lucide-react`, and PWA config
+- [ ] Task: Scaffold `frontend/` with Vite, React, CSS custom properties/modules (no Tailwind CSS), `react-router-dom`, `lucide-react`, and PWA config
   - [ ] Configure `20px+` base typography and high-contrast color tokens
   - [ ] Implement Offline Card component with Web Speech API read-aloud
 - [ ] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
