@@ -12,13 +12,22 @@ export function LiveCallPage() {
   const [detectedLanguage, setDetectedLanguage] = useState<string>("Detecting...");
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([]);
   const sessionRef = useRef<GeminiLiveSession | null>(null);
+  const cleanupRef = useRef<(() => void) | null>(null);
+
+  const cleanupResources = () => {
+    cleanupRef.current?.();
+    cleanupRef.current = null;
+    sessionRef.current?.close();
+    sessionRef.current = null;
+  };
 
   const startSession = async () => {
+    cleanupResources();
     setStatus("connecting");
     try {
       const config = await fetchLiveToken();
-      const audioCtx = new AudioContext({ sampleRate: 24000 });
-      const playback = new PcmPlaybackQueue(audioCtx, 24000);
+      const playbackCtx = new AudioContext({ sampleRate: 24000 });
+      const playback = new PcmPlaybackQueue(playbackCtx, 24000);
 
       const session = new GeminiLiveSession({
         token: config.token,
@@ -34,8 +43,30 @@ export function LiveCallPage() {
 
       await session.connect();
       sessionRef.current = session;
+
+      let stream: MediaStream | null = null;
+      let captureCtx: AudioContext | null = null;
+      if (navigator.mediaDevices?.getUserMedia) {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        captureCtx = new AudioContext({ sampleRate: 16000 });
+        await captureCtx.audioWorklet.addModule("/pcm-processor.worklet.js");
+        const source = captureCtx.createMediaStreamSource(stream);
+        const workletNode = new AudioWorkletNode(captureCtx, "pcm16-capture-processor");
+        workletNode.port.onmessage = (event: MessageEvent<ArrayBuffer>) => {
+          session.sendAudioChunk(event.data);
+        };
+        source.connect(workletNode);
+      }
+
+      cleanupRef.current = () => {
+        stream?.getTracks().forEach((track) => track.stop());
+        void captureCtx?.close();
+        void playbackCtx.close();
+      };
+
       setStatus("listening");
     } catch {
+      cleanupResources();
       setStatus("error");
     }
   };
@@ -43,12 +74,12 @@ export function LiveCallPage() {
   useEffect(() => {
     void startSession();
     return () => {
-      sessionRef.current?.close();
+      cleanupResources();
     };
   }, []);
 
   const handleFinish = () => {
-    sessionRef.current?.close();
+    cleanupResources();
     navigate("/verdict", {
       state: {
         verdict: {

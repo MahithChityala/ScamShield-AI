@@ -14,6 +14,7 @@ export function MyFamilyPage() {
   const [phone, setPhone] = useState("");
   const [relationship, setRelationship] = useState("");
   const [consent, setConsent] = useState(false);
+  const [error, setError] = useState("");
 
   const loadGuardians = async () => {
     try {
@@ -33,23 +34,33 @@ export function MyFamilyPage() {
     if (!name.trim() || !phone.trim()) {
       return;
     }
-    const created = await createGuardian({
-      user_id: DEFAULT_USER_ID,
-      name: name.trim(),
-      phone: phone.trim(),
-      relationship_label: relationship.trim() || undefined,
-      consent,
-    });
-    setGuardians((prev) => [...prev, created]);
-    setName("");
-    setPhone("");
-    setRelationship("");
-    setConsent(false);
+    setError("");
+    try {
+      const created = await createGuardian({
+        user_id: DEFAULT_USER_ID,
+        name: name.trim(),
+        phone: phone.trim(),
+        relationship_label: relationship.trim() || undefined,
+        consent,
+      });
+      setGuardians((prev) => [...prev, created]);
+      setName("");
+      setPhone("");
+      setRelationship("");
+      setConsent(false);
+    } catch {
+      setError("Could not save family member right now. Please try again.");
+    }
   };
 
   const handleToggleConsent = async (guardian: GuardianRecord) => {
-    const updated = await updateGuardianConsent(guardian.id, !guardian.consent);
-    setGuardians((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
+    setError("");
+    try {
+      const updated = await updateGuardianConsent(guardian.id, !guardian.consent);
+      setGuardians((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
+    } catch {
+      setError("Could not update consent right now. Please try again.");
+    }
   };
 
   return (
@@ -99,6 +110,7 @@ export function MyFamilyPage() {
         <button type="submit" className="btn btn-primary">
           Save Family Member
         </button>
+        {error && <p role="alert">{error}</p>}
       </form>
 
       <hr />
