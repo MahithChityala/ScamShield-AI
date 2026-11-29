@@ -33,6 +33,12 @@ async def create_alert_endpoint(
             detail="Guardian not found.",
         )
 
+    if guardian.user_id != payload.user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Guardian does not belong to the specified user.",
+        )
+
     if not guardian.consent:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

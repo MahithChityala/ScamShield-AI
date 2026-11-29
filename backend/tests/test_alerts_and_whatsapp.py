@@ -64,6 +64,41 @@ def test_post_alert_rejects_without_consent() -> None:
     mock_session.add.assert_not_called()
 
 
+def test_post_alert_rejects_mismatched_guardian_owner() -> None:
+    """POST /api/v1/alerts must return 403 if guardian belongs to a different user."""
+    guardian_other_user = Guardian(
+        id="g-1",
+        user_id="user-2",
+        name="Ravi",
+        phone="+919876543211",
+        consent=True,
+        created_at=datetime.now(timezone.utc),
+    )
+    mock_session = AsyncMock(spec=AsyncSession)
+    mock_session.get.return_value = guardian_other_user
+
+    async def override_get_db() -> AsyncGenerator[AsyncSession, None]:
+        yield mock_session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as client:
+            resp = client.post(
+                "/api/v1/alerts",
+                json={
+                    "user_id": "user-1",
+                    "guardian_id": "g-1",
+                    "message": "Possible scam",
+                    "user_confirmed": True,
+                },
+            )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert resp.status_code == 403
+    mock_session.add.assert_not_called()
+
+
 def test_post_alert_logs_to_alerts_when_consented_and_lists_history() -> None:
     """Consented alerts should build wa.me link, persist Alert, and appear in GET /api/v1/alerts."""
     guardian = Guardian(
