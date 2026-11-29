@@ -10,6 +10,9 @@
   - [x] Implement `schemas/analysis.py`
 - [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
 
+## Phase: Review Fixes
+- [x] Task: Apply review suggestions f21b54f
+
 ## Phase 2: GenAI Service & `/api/v1/analyze` Endpoint
 - [x] Task: Write failing tests for `genai_service.py` and `POST /api/v1/analyze`
   - [x] Mock `google-genai` client to test text, image, and audio analysis
@@ -19,3 +22,6 @@
   - [x] Use official `google-genai` SDK with `GEMINI_TEXT_MODEL` env var and strict JSON output
   - [x] Wire `POST /api/v1/analyze` route and persist `scam_reports` record
 - [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
+
+## Phase: Review Fixes
+- [x] Task: Apply review suggestions f21b54f
