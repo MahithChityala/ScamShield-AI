@@ -9,6 +9,9 @@
   - [x] Implement Offline Card component with Web Speech API read-aloud
 - [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
 
+## Phase: Review Fixes
+- [x] Task: Apply review suggestions bc79571
+
 ## Phase 2: Senior Screens (Home, Live Call, Verdict, Check a Message, My Family, History)
 - [x] Task: Write failing component tests for all 6 screens and noise/retry/consent flows
   - [x] Test Verdict never displays "SAFE" and requires explicit tap/voice consent before guardian alert
@@ -17,3 +20,6 @@
   - [x] Wire Live Call to Track 3 WebSocket + Track 2 fallback
   - [x] Wire Check a Message to `POST /api/v1/analyze`, My Family to Track 4 Guardian CRUD, and History to `scam_reports`
 - [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
+
+## Phase: Review Fixes
+- [x] Task: Apply review suggestions bc79571
