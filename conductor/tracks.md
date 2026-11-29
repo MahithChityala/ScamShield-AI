@@ -14,7 +14,7 @@ This file tracks all features, bug fixes, and implementation phases for **ScamSh
 
 ---
 
-- [ ] **Track: Track 3 — Live Voice Agent**
+- [~] **Track: Track 3 — Live Voice Agent**
   *Link: [./tracks/track3_live_voice_agent_20261129/index.md](./tracks/track3_live_voice_agent_20261129/index.md)*
 
 ---
