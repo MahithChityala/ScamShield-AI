@@ -24,7 +24,7 @@ This file tracks all features, bug fixes, and implementation phases for **ScamSh
 
 ---
 
-- [ ] **Track: Track 5 — Senior UI**
+- [~] **Track: Track 5 — Senior UI**
   *Link: [./tracks/track5_senior_ui_20261129/index.md](./tracks/track5_senior_ui_20261129/index.md)*
 
 ---
