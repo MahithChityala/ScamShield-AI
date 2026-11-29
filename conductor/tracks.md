@@ -19,7 +19,7 @@ This file tracks all features, bug fixes, and implementation phases for **ScamSh
 
 ---
 
-- [ ] **Track: Track 4 — Guardian Alerts**
+- [~] **Track: Track 4 — Guardian Alerts**
   *Link: [./tracks/track4_guardian_alerts_20261129/index.md](./tracks/track4_guardian_alerts_20261129/index.md)*
 
 ---
