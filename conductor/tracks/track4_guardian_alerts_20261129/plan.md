@@ -9,6 +9,9 @@
   - [x] Implement `controllers/guardian_controller.py`
 - [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
 
+## Phase: Review Fixes
+- [x] Task: Apply review suggestions 6727973
+
 ## Phase 2: WhatsApp Service & Alert History
 - [x] Task: Write failing tests for `whatsapp_service.py` and `alerts` persistence
   - [x] Test `wa.me` URL formatting and URL encoding
@@ -17,3 +20,6 @@
   - [x] Implement swappable single-function alert dispatcher in `whatsapp_service.py`
   - [x] Implement `controllers/alert_controller.py` and `schemas/alert.py`
 - [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
+
+## Phase: Review Fixes
+- [x] Task: Apply review suggestions 6727973
