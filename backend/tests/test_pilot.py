@@ -84,3 +84,25 @@ def test_get_pilot_metrics_aggregates_kpis() -> None:
     assert metrics["avg_alert_open_seconds"] == 60.0
     assert metrics["within_2m_pct"] == 100.0
     assert metrics["language_breakdown"] == {"Telugu": 1, "Hindi": 1}
+
+
+def test_get_pilot_metrics_returns_zeros_when_empty() -> None:
+    """GET /api/v1/pilot/metrics should return zeroed KPIs when pilot_logs is empty."""
+    mock_session = AsyncMock(spec=AsyncSession)
+    result = MagicMock()
+    result.scalars.return_value.all.return_value = []
+    mock_session.execute.return_value = result
+
+    async def override_get_db() -> AsyncGenerator[AsyncSession, None]:
+        yield mock_session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as client:
+            resp = client.get("/api/v1/pilot/metrics")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert resp.status_code == 200
+    assert resp.json()["total_sessions"] == 0
+    assert resp.json()["language_breakdown"] == {}
