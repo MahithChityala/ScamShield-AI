@@ -9,7 +9,7 @@ This file tracks all features, bug fixes, and implementation phases for **ScamSh
 
 ---
 
-- [ ] **Track: Track 2 — Analysis Core**
+- [~] **Track: Track 2 — Analysis Core**
   *Link: [./tracks/track2_analysis_core_20261129/index.md](./tracks/track2_analysis_core_20261129/index.md)*
 
 ---
