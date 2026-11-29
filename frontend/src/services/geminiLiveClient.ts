@@ -28,6 +28,27 @@ export interface GeminiLiveSessionOptions {
 const GEMINI_LIVE_WS_BASE =
   "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained";
 
+interface GeminiLiveServerMessage {
+  sessionResumptionUpdate?: {
+    newHandle?: string;
+    resumable?: boolean;
+  };
+  serverContent?: {
+    inputTranscription?: { text?: string; languageCode?: string };
+    outputTranscription?: { text?: string };
+    modelTurn?: {
+      parts?: Array<{ inlineData?: { data?: string } }>;
+    };
+  };
+  toolCall?: {
+    functionCalls?: Array<{
+      id?: string;
+      name: string;
+      args?: Record<string, unknown>;
+    }>;
+  };
+}
+
 export class GeminiLiveSession {
   private ws: WebSocket | null = null;
   public resumptionHandle: string | null;
@@ -110,7 +131,7 @@ export class GeminiLiveSession {
     this.ws = null;
   }
 
-  private async handleServerMessage(payload: Record<string, any>): Promise<void> {
+  private async handleServerMessage(payload: GeminiLiveServerMessage): Promise<void> {
     if (payload.sessionResumptionUpdate?.newHandle) {
       this.resumptionHandle = String(payload.sessionResumptionUpdate.newHandle);
     }

@@ -54,3 +54,29 @@ def test_live_tool_send_guardian_alert_requires_explicit_consent() -> None:
     rep = execute_live_tool("check_reputation", {"query": "+919999000111"})
     assert rep["matched"] is True
     assert rep["category"] == "digital_arrest"
+
+
+def test_post_live_tools_endpoint_handles_valid_and_unknown_tools() -> None:
+    """POST /api/v1/live/tools should dispatch valid tools and return 400 for unknown tools."""
+    with TestClient(app) as client:
+        ok_resp = client.post(
+            "/api/v1/live/tools",
+            json={"name": "check_reputation", "args": {"query": "cbi-fine@okaxis"}},
+        )
+        denied_resp = client.post(
+            "/api/v1/live/tools",
+            json={
+                "name": "send_guardian_alert",
+                "args": {"user_confirmed": False, "summary": "Test"},
+            },
+        )
+        bad_resp = client.post(
+            "/api/v1/live/tools",
+            json={"name": "nonexistent_tool", "args": {}},
+        )
+
+    assert ok_resp.status_code == 200
+    assert ok_resp.json()["matched"] is True
+    assert denied_resp.status_code == 200
+    assert denied_resp.json()["sent"] is False
+    assert bad_resp.status_code == 400
