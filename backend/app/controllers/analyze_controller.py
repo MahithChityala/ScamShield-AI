@@ -2,6 +2,7 @@ import asyncio
 import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from config import Settings, get_settings
@@ -76,3 +77,28 @@ async def analyze_submission(
     await db.commit()
 
     return result.model_copy(update={"report_id": report.id})
+
+
+@router.get("/reports", response_model=list[AnalyzeResponse])
+async def list_reports(
+    db: AsyncSession = Depends(get_db),
+) -> list[AnalyzeResponse]:
+    """Return past transcripts and verdicts (never raw audio)."""
+    stmt = select(ScamReport).order_by(ScamReport.created_at.desc())
+    result = await db.execute(stmt)
+    reports = result.scalars().all()
+    return [
+        AnalyzeResponse(
+            transcript=r.transcript,
+            detected_language=r.detected_language,
+            risk_level=r.risk_level,  # type: ignore[arg-type]
+            scam_category=r.scam_category,
+            indicators=r.indicators,
+            confidence=r.confidence,
+            needs_clarification=False,
+            spoken_summary=r.spoken_summary,
+            advice_steps=r.advice_steps,
+            report_id=r.id,
+        )
+        for r in reports
+    ]

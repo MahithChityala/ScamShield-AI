@@ -1,0 +1,149 @@
+export interface AnalysisVerdict {
+  transcript: string;
+  detected_language: string;
+  risk_level: "LOW" | "MEDIUM" | "HIGH";
+  scam_category: string;
+  indicators: string[];
+  confidence: number;
+  needs_clarification: boolean;
+  spoken_summary: string;
+  advice_steps: string[];
+  report_id?: string | null;
+}
+
+export interface LiveTokenConfig {
+  token: string;
+  model: string;
+  expires_at: string;
+  system_instruction: string;
+  tools: Array<{
+    name: string;
+    description: string;
+    parameters: Record<string, unknown>;
+  }>;
+}
+
+export interface GuardianRecord {
+  id: string;
+  user_id: string;
+  name: string;
+  phone: string;
+  relationship_label?: string | null;
+  consent: boolean;
+  created_at: string;
+}
+
+export interface AlertRecord {
+  id: string;
+  user_id: string;
+  guardian_id: string;
+  report_id?: string | null;
+  channel: string;
+  message: string;
+  wa_link?: string | null;
+  consent_confirmed: boolean;
+  created_at: string;
+}
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
+
+export async function fetchLiveToken(): Promise<LiveTokenConfig> {
+  const res = await fetch(`${API_BASE}/api/v1/token`, { method: "POST" });
+  if (!res.ok) {
+    throw new Error("Could not start live voice session");
+  }
+  return res.json();
+}
+
+export async function runLiveTool(
+  name: string,
+  args: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+  const res = await fetch(`${API_BASE}/api/v1/live/tools`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, args }),
+  });
+  if (!res.ok) {
+    throw new Error("Tool call failed");
+  }
+  return res.json();
+}
+
+export async function analyzeSubmission(formData: FormData): Promise<AnalysisVerdict> {
+  const res = await fetch(`${API_BASE}/api/v1/analyze`, {
+    method: "POST",
+    body: formData,
+  });
+  if (!res.ok) {
+    throw new Error("Analysis request failed");
+  }
+  return res.json();
+}
+
+export async function fetchReports(): Promise<AnalysisVerdict[]> {
+  const res = await fetch(`${API_BASE}/api/v1/reports`);
+  if (!res.ok) {
+    throw new Error("Could not load history");
+  }
+  return res.json();
+}
+
+export async function fetchGuardians(userId: string): Promise<GuardianRecord[]> {
+  const res = await fetch(`${API_BASE}/api/v1/guardians?user_id=${encodeURIComponent(userId)}`);
+  if (!res.ok) {
+    throw new Error("Could not load guardians");
+  }
+  return res.json();
+}
+
+export async function createGuardian(payload: {
+  user_id: string;
+  name: string;
+  phone: string;
+  relationship_label?: string;
+  consent: boolean;
+}): Promise<GuardianRecord> {
+  const res = await fetch(`${API_BASE}/api/v1/guardians`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new Error("Could not save guardian");
+  }
+  return res.json();
+}
+
+export async function updateGuardianConsent(
+  guardianId: string,
+  consent: boolean
+): Promise<GuardianRecord> {
+  const res = await fetch(`${API_BASE}/api/v1/guardians/${guardianId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ consent }),
+  });
+  if (!res.ok) {
+    throw new Error("Could not update consent");
+  }
+  return res.json();
+}
+
+export async function sendGuardianAlert(payload: {
+  user_id: string;
+  guardian_id: string;
+  report_id?: string | null;
+  message: string;
+  user_confirmed: boolean;
+}): Promise<AlertRecord> {
+  const res = await fetch(`${API_BASE}/api/v1/alerts`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new Error("Could not create guardian alert");
+  }
+  return res.json();
+}

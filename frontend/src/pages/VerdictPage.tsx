@@ -1,0 +1,94 @@
+import { ShieldAlert } from "lucide-react";
+import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { AnalysisVerdict, fetchGuardians, sendGuardianAlert } from "../services/api";
+
+const DEFAULT_USER_ID = "demo-senior-1";
+const LOW_UNCERTAINTY = "No warning signs found, but I cannot be sure.";
+
+export function VerdictPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const state = location.state as { verdict?: AnalysisVerdict } | null;
+  const verdict = state?.verdict;
+
+  const [alertStatus, setAlertStatus] = useState<string>("");
+  const [waLink, setWaLink] = useState<string | null>(null);
+
+  if (!verdict) {
+    return (
+      <main className="card">
+        <h2>No Verdict Yet</h2>
+        <p>Start a live call or check a message first.</p>
+        <button type="button" className="btn btn-primary" onClick={() => navigate("/")}>
+          Go Home
+        </button>
+      </main>
+    );
+  }
+
+  const cardClass =
+    verdict.risk_level === "HIGH"
+      ? "card verdict-high"
+      : verdict.risk_level === "MEDIUM"
+        ? "card verdict-medium"
+        : "card verdict-low";
+
+  const summaryText =
+    verdict.risk_level === "LOW" &&
+    !verdict.spoken_summary.toLowerCase().includes("no warning signs found, but i cannot be sure")
+      ? LOW_UNCERTAINTY
+      : verdict.spoken_summary;
+
+  const handleAlertFamily = async () => {
+    try {
+      const guardians = await fetchGuardians(DEFAULT_USER_ID);
+      const consented = guardians.find((g) => g.consent);
+      if (!consented) {
+        setAlertStatus("Please enable guardian consent in My Family first.");
+        return;
+      }
+      const alert = await sendGuardianAlert({
+        user_id: DEFAULT_USER_ID,
+        guardian_id: consented.id,
+        report_id: verdict.report_id,
+        message: `ScamShield Alert (${verdict.risk_level}): ${summaryText}`,
+        user_confirmed: true,
+      });
+      setWaLink(alert.wa_link ?? null);
+      setAlertStatus("Ready to send WhatsApp alert to your family member.");
+    } catch {
+      setAlertStatus("Could not prepare guardian alert right now.");
+    }
+  };
+
+  return (
+    <main className={cardClass}>
+      <div className="app-header">
+        <h2>Verdict: {verdict.risk_level}</h2>
+        <span className="badge">{verdict.detected_language}</span>
+      </div>
+
+      <p>{summaryText}</p>
+
+      <h3>3 Safety Steps</h3>
+      <ol>
+        {verdict.advice_steps.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
+
+      <button type="button" className="btn btn-primary" onClick={() => void handleAlertFamily()}>
+        <ShieldAlert size={22} aria-hidden="true" />
+        Yes, Alert My Family
+      </button>
+
+      {alertStatus && <p role="status">{alertStatus}</p>}
+      {waLink && (
+        <a className="btn btn-primary" href={waLink} target="_blank" rel="noreferrer">
+          Open WhatsApp Alert
+        </a>
+      )}
+    </main>
+  );
+}

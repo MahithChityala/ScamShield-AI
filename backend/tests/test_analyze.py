@@ -225,3 +225,42 @@ def test_genai_service_raises_value_error_on_invalid_json(
     )
     with pytest.raises(ValueError, match="invalid JSON"):
         genai_service.analyze_content(settings=settings, text="test")
+
+
+def test_get_reports_returns_past_transcripts_and_verdicts() -> None:
+    """GET /api/v1/reports should return persisted ScamReport summaries."""
+    from datetime import datetime, timezone
+    from unittest.mock import MagicMock
+    from models.scam_report import ScamReport
+
+    report = ScamReport(
+        id="rep-1",
+        user_id="user-1",
+        source="check_message",
+        transcript="Share OTP",
+        detected_language="Hinglish",
+        risk_level="HIGH",
+        scam_category="otp_theft",
+        indicators=["OTP"],
+        confidence=0.95,
+        spoken_summary="Do not share OTP.",
+        advice_steps=["Hang up", "Send no money or OTP", "Call 1930"],
+        created_at=datetime.now(timezone.utc),
+    )
+    mock_session = AsyncMock(spec=AsyncSession)
+    list_result = MagicMock()
+    list_result.scalars.return_value.all.return_value = [report]
+    mock_session.execute.return_value = list_result
+
+    async def override_get_db() -> AsyncGenerator[AsyncSession, None]:
+        yield mock_session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as client:
+            resp = client.get("/api/v1/reports")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert resp.status_code == 200
+    assert resp.json()[0]["report_id"] == "rep-1"

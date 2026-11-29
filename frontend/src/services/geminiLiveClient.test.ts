@@ -4,8 +4,8 @@ import { GeminiLiveSession } from "./geminiLiveClient";
 describe("GeminiLiveSession", () => {
   it("sends setup with contextWindowCompression, sessionResumption, and handles tool calls + language updates", async () => {
     const sentMessages: string[] = [];
-    let onMessageHandler: ((evt: { data: string }) => void) | null = null;
-    let onOpenHandler: (() => void) | null = null;
+    let onMessageHandler: ((evt: { data: string }) => void) | undefined;
+    let onOpenHandler: (() => void) | undefined;
 
     class FakeWebSocket {
       static OPEN = 1;
@@ -28,6 +28,10 @@ describe("GeminiLiveSession", () => {
         this.readyState = 3;
       }
     }
+
+    const emitServerMessage = (payload: Record<string, unknown>) => {
+      onMessageHandler?.({ data: JSON.stringify(payload) });
+    };
 
     const onTranscript = vi.fn();
     const onLanguageDetected = vi.fn();
@@ -52,14 +56,12 @@ describe("GeminiLiveSession", () => {
     expect(setupPayload.setup.sessionResumption).toBeDefined();
 
     // Simulate incoming session resumption handle, transcript, language switch, and tool call
-    onMessageHandler?.({
-      data: JSON.stringify({
-        sessionResumptionUpdate: { newHandle: "resume-abc", resumable: true },
-        serverContent: {
-          inputTranscription: { text: "Naku OTP adigaru", languageCode: "te-IN" },
-          outputTranscription: { text: "OTP ఎవరికీ ఇవ్వకండి" },
-        },
-      }),
+    emitServerMessage({
+      sessionResumptionUpdate: { newHandle: "resume-abc", resumable: true },
+      serverContent: {
+        inputTranscription: { text: "Naku OTP adigaru", languageCode: "te-IN" },
+        outputTranscription: { text: "OTP ఎవరికీ ఇవ్వకండి" },
+      },
     });
 
     expect(session.resumptionHandle).toBe("resume-abc");
@@ -67,24 +69,20 @@ describe("GeminiLiveSession", () => {
     expect(onTranscript).toHaveBeenCalled();
 
     // Simulate mid-call switch to Hindi
-    onMessageHandler?.({
-      data: JSON.stringify({
-        serverContent: {
-          inputTranscription: { text: "Ab Hindi mein batao", languageCode: "hi-IN" },
-        },
-      }),
+    emitServerMessage({
+      serverContent: {
+        inputTranscription: { text: "Ab Hindi mein batao", languageCode: "hi-IN" },
+      },
     });
     expect(onLanguageDetected).toHaveBeenLastCalledWith("hi-IN");
 
     // Simulate tool call dispatch
-    onMessageHandler?.({
-      data: JSON.stringify({
-        toolCall: {
-          functionCalls: [
-            { id: "call-1", name: "check_reputation", args: { query: "+919999000111" } },
-          ],
-        },
-      }),
+    emitServerMessage({
+      toolCall: {
+        functionCalls: [
+          { id: "call-1", name: "check_reputation", args: { query: "+919999000111" } },
+        ],
+      },
     });
 
     await vi.waitFor(() => {

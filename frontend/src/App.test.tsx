@@ -1,0 +1,163 @@
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
+import { AppRoutes } from "./App";
+import { OfflineCard } from "./components/OfflineCard";
+import * as api from "./services/api";
+
+describe("OfflineCard", () => {
+  it("displays the 3 universal safety rules and reads them aloud via speechSynthesis", () => {
+    const speakMock = vi.fn();
+    Object.defineProperty(window, "speechSynthesis", {
+      value: { speak: speakMock, cancel: vi.fn() },
+      configurable: true,
+    });
+    // Minimal SpeechSynthesisUtterance mock for jsdom
+    globalThis.SpeechSynthesisUtterance = vi.fn().mockImplementation((text: string) => ({
+      text,
+    })) as unknown as typeof SpeechSynthesisUtterance;
+
+    render(<OfflineCard />);
+
+    expect(screen.getByText(/hang up/i)).toBeInTheDocument();
+    expect(screen.getByText(/send no money or otp/i)).toBeInTheDocument();
+    expect(screen.getByText(/1930/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /read aloud/i }));
+    expect(speakMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("AppRoutes", () => {
+  it("renders Home with giant mic button and no language selector pills", () => {
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole("button", { name: /talk to scamshield/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /hinglish/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /telugu/i })).not.toBeInTheDocument();
+  });
+
+  it("renders LOW verdict with uncertainty text (never SAFE) and requires explicit tap before alert", async () => {
+    vi.spyOn(api, "fetchGuardians").mockResolvedValue([
+      {
+        id: "g-1",
+        user_id: "demo-senior-1",
+        name: "Ravi",
+        phone: "+919876543211",
+        consent: true,
+        created_at: "2026-11-30T00:00:00Z",
+      },
+    ]);
+    const alertSpy = vi.spyOn(api, "sendGuardianAlert").mockResolvedValue({
+      id: "a-1",
+      user_id: "demo-senior-1",
+      guardian_id: "g-1",
+      channel: "whatsapp",
+      message: "Alert",
+      wa_link: "https://wa.me/919876543211?text=Alert",
+      consent_confirmed: true,
+      created_at: "2026-11-30T00:00:00Z",
+    });
+
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: "/verdict",
+            state: {
+              verdict: {
+                transcript: "Hello",
+                detected_language: "en-IN",
+                risk_level: "LOW",
+                scam_category: "none",
+                indicators: [],
+                confidence: 0.7,
+                needs_clarification: false,
+                spoken_summary: "Everything looks normal.",
+                advice_steps: ["Hang up if unsure", "Send no money or OTP", "Call 1930"],
+              },
+            },
+          },
+        ]}
+      >
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(/verdict: low/i)).toBeInTheDocument();
+    expect(screen.getByText(/no warning signs found, but i cannot be sure/i)).toBeInTheDocument();
+    expect(screen.queryByText(/\bsafe\b/i)).not.toBeInTheDocument();
+    expect(alertSpy).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: /yes, alert my family/i }));
+    await waitFor(() => {
+      expect(alertSpy).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("link", { name: /open whatsapp alert/i })).toHaveAttribute(
+        "href",
+        "https://wa.me/919876543211?text=Alert"
+      );
+    });
+  });
+
+  it("shows retry and Check a Message fallback on LiveCall connection error", async () => {
+    vi.spyOn(api, "fetchLiveToken").mockRejectedValue(new Error("offline"));
+
+    render(
+      <MemoryRouter initialEntries={["/live"]}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /retry voice/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /check a message/i })).toBeInTheDocument();
+    });
+  });
+
+  it("renders Check a Message, My Family, and History screens", async () => {
+    vi.spyOn(api, "fetchGuardians").mockResolvedValue([]);
+    vi.spyOn(api, "fetchReports").mockResolvedValue([
+      {
+        transcript: "Share OTP now",
+        detected_language: "Hinglish",
+        risk_level: "HIGH",
+        scam_category: "otp_theft",
+        indicators: ["OTP"],
+        confidence: 0.95,
+        needs_clarification: false,
+        spoken_summary: "Do not share OTP.",
+        advice_steps: ["Hang up", "Send no money or OTP", "Call 1930"],
+        report_id: "r-1",
+      },
+    ]);
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={["/check"]}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole("heading", { name: /check a message/i })).toBeInTheDocument();
+    unmount();
+
+    const familyRender = render(
+      <MemoryRouter initialEntries={["/family"]}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole("heading", { name: /my family/i })).toBeInTheDocument();
+    familyRender.unmount();
+
+    render(
+      <MemoryRouter initialEntries={["/history"]}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+    await waitFor(() => {
+      expect(screen.getByText(/share otp now/i)).toBeInTheDocument();
+    });
+  });
+});

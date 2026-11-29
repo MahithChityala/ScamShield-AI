@@ -1,0 +1,9 @@
+{
+  "name": "ScamShield AI",
+  "short_name": "ScamShield",
+  "description": "Voice-first scam protection for Indian senior citizens",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f172a"
+}

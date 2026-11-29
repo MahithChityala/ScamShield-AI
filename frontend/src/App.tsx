@@ -1,0 +1,44 @@
+import { NavLink, Route, Routes } from "react-router-dom";
+import { CheckMessagePage } from "./pages/CheckMessagePage";
+import { HistoryPage } from "./pages/HistoryPage";
+import { HomePage } from "./pages/HomePage";
+import { LiveCallPage } from "./pages/LiveCallPage";
+import { MyFamilyPage } from "./pages/MyFamilyPage";
+import { VerdictPage } from "./pages/VerdictPage";
+
+export function AppRoutes() {
+  return (
+    <div className="app-shell">
+      <header className="app-header">
+        <h1 className="app-title">ScamShield AI</h1>
+        <nav className="nav-bar" aria-label="Main navigation">
+          <NavLink to="/" className="nav-link" end>
+            Home
+          </NavLink>
+          <NavLink to="/check" className="nav-link">
+            Check a Message
+          </NavLink>
+          <NavLink to="/family" className="nav-link">
+            My Family
+          </NavLink>
+          <NavLink to="/history" className="nav-link">
+            History
+          </NavLink>
+        </nav>
+      </header>
+
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/live" element={<LiveCallPage />} />
+        <Route path="/verdict" element={<VerdictPage />} />
+        <Route path="/check" element={<CheckMessagePage />} />
+        <Route path="/family" element={<MyFamilyPage />} />
+        <Route path="/history" element={<HistoryPage />} />
+      </Routes>
+    </div>
+  );
+}
+
+export function App() {
+  return <AppRoutes />;
+}
