@@ -4,6 +4,7 @@ import { HistoryPage } from "./pages/HistoryPage";
 import { HomePage } from "./pages/HomePage";
 import { LiveCallPage } from "./pages/LiveCallPage";
 import { MyFamilyPage } from "./pages/MyFamilyPage";
+import { PilotDashboardPage } from "./pages/PilotDashboardPage";
 import { VerdictPage } from "./pages/VerdictPage";
 
 export function AppRoutes() {
@@ -24,6 +25,9 @@ export function AppRoutes() {
           <NavLink to="/history" className="nav-link">
             History
           </NavLink>
+          <NavLink to="/pilot" className="nav-link">
+            Pilot
+          </NavLink>
         </nav>
       </header>
 
@@ -34,6 +38,7 @@ export function AppRoutes() {
         <Route path="/check" element={<CheckMessagePage />} />
         <Route path="/family" element={<MyFamilyPage />} />
         <Route path="/history" element={<HistoryPage />} />
+        <Route path="/pilot" element={<PilotDashboardPage />} />
       </Routes>
     </div>
   );

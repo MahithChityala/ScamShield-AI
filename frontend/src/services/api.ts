@@ -45,6 +45,16 @@ export interface AlertRecord {
   created_at: string;
 }
 
+export interface PilotMetrics {
+  total_sessions: number;
+  hangup_refusal_rate_pct: number;
+  avg_verdict_latency_ms: number;
+  within_5s_pct: number;
+  avg_alert_open_seconds: number;
+  within_2m_pct: number;
+  language_breakdown: Record<string, number>;
+}
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
 
 export async function fetchLiveToken(): Promise<LiveTokenConfig> {
@@ -144,6 +154,14 @@ export async function sendGuardianAlert(payload: {
   });
   if (!res.ok) {
     throw new Error("Could not create guardian alert");
+  }
+  return res.json();
+}
+
+export async function fetchPilotMetrics(): Promise<PilotMetrics> {
+  const res = await fetch(`${API_BASE}/api/v1/pilot/metrics`);
+  if (!res.ok) {
+    throw new Error("Could not load pilot metrics");
   }
   return res.json();
 }

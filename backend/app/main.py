@@ -5,6 +5,7 @@ from controllers.alert_controller import router as alert_router
 from controllers.analyze_controller import router as analyze_router
 from controllers.guardian_controller import router as guardian_router
 from controllers.health_controller import router as health_router
+from controllers.pilot_controller import router as pilot_router
 from controllers.token_controller import router as token_router
 
 
@@ -16,6 +17,7 @@ def create_app() -> FastAPI:
     application.include_router(analyze_router)
     application.include_router(guardian_router)
     application.include_router(alert_router)
+    application.include_router(pilot_router)
     application.include_router(token_router)
     return application
 

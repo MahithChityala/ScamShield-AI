@@ -160,4 +160,28 @@ describe("AppRoutes", () => {
       expect(screen.getByText(/share otp now/i)).toBeInTheDocument();
     });
   });
+
+  it("renders Pilot dashboard metrics from /api/v1/pilot/metrics", async () => {
+    vi.spyOn(api, "fetchPilotMetrics").mockResolvedValue({
+      total_sessions: 12,
+      hangup_refusal_rate_pct: 91.7,
+      avg_verdict_latency_ms: 2100,
+      within_5s_pct: 100,
+      avg_alert_open_seconds: 55,
+      within_2m_pct: 100,
+      language_breakdown: { Telugu: 6, Hinglish: 6 },
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/pilot"]}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: /pilot dashboard/i })).toBeInTheDocument();
+      expect(screen.getByText(/91\.7%/i)).toBeInTheDocument();
+      expect(screen.getByText(/Telugu: 6/i)).toBeInTheDocument();
+    });
+  });
 });

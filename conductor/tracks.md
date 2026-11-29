@@ -29,5 +29,5 @@ This file tracks all features, bug fixes, and implementation phases for **ScamSh
 
 ---
 
-- [~] **Track: Track 6 — Pilot and Submission**
+- [x] **Track: Track 6 — Pilot and Submission**
   *Link: [./tracks/track6_pilot_submission_20261129/index.md](./tracks/track6_pilot_submission_20261129/index.md)*
