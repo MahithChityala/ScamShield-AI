@@ -1,4 +1,5 @@
 import json
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from google import genai
@@ -6,6 +7,8 @@ from google.genai import types
 
 from config import Settings
 from schemas.analysis import AnalyzeResponse, ReputationMatch
+from schemas.token import LiveTokenResponse, LiveToolDeclaration
+from services.live_tools_service import LIVE_AGENT_SYSTEM_INSTRUCTION, LIVE_TOOL_DECLARATIONS
 from services.reputation_service import check_reputation
 
 LOW_UNCERTAINTY_TEXT = "No warning signs found, but I cannot be sure."
@@ -31,6 +34,40 @@ Output Rules:
 def _build_genai_client(api_key: str) -> genai.Client:
     """Instantiate the official google-genai Client."""
     return genai.Client(api_key=api_key)
+
+
+def _build_live_auth_client(api_key: str) -> genai.Client:
+    """Instantiate google-genai Client configured for v1alpha ephemeral tokens."""
+    return genai.Client(api_key=api_key, http_options={"api_version": "v1alpha"})
+
+
+def mint_ephemeral_token(*, settings: Settings) -> LiveTokenResponse:
+    """Mint a short-lived ephemeral token for browser Gemini Live WebSocket access."""
+    if not settings.gemini_api_key:
+        raise ValueError("GEMINI_API_KEY is required")
+    if not settings.gemini_live_model:
+        raise ValueError("GEMINI_LIVE_MODEL is required")
+
+    now = datetime.now(timezone.utc)
+    expires_at = now + timedelta(minutes=30)
+    new_session_expires_at = now + timedelta(minutes=5)
+
+    client = _build_live_auth_client(settings.gemini_api_key)
+    auth_token = client.auth_tokens.create(
+        config=types.CreateAuthTokenConfig(
+            uses=1,
+            expire_time=expires_at,
+            new_session_expire_time=new_session_expires_at,
+        )
+    )
+
+    return LiveTokenResponse(
+        token=str(auth_token.name),
+        model=settings.gemini_live_model,
+        expires_at=expires_at.isoformat(),
+        system_instruction=LIVE_AGENT_SYSTEM_INSTRUCTION,
+        tools=[LiveToolDeclaration(**tool) for tool in LIVE_TOOL_DECLARATIONS],
+    )
 
 
 def _normalize_verdict(raw_data: dict[str, Any], reputation_matches: list[ReputationMatch]) -> AnalyzeResponse:
