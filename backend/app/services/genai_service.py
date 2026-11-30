@@ -16,8 +16,8 @@ LOW_UNCERTAINTY_TEXT = "No warning signs found, but I cannot be sure."
 ANALYSIS_SYSTEM_INSTRUCTION = """You are ScamShield AI, a calm, never-blaming scam protection advisor for Indian senior citizens (55+) and first-time smartphone users.
 
 Language & Code-Mixing Rules:
-- Understand Telugu, Hindi, Tamil, Kannada, English, and mixed speech (Tenglish, Hinglish, Tanglish).
-- Detect the user's primary language and reply in `spoken_summary` and `advice_steps` in that same language/style using simple, calm words.
+- Listen to and understand the person's native language automatically: Telugu, Hindi, Tamil, Kannada, Malayalam, Marathi, Bengali, Gujarati, English, and mixed speech (Tenglish, Hinglish, Tanglish).
+- Detect the user's primary native language from the text, screenshot, or audio and automatically write `spoken_summary` and `advice_steps` in that exact same native language/style using simple, calm words.
 
 Safety Bias Rules (CRITICAL):
 - Requests for OTP, PIN, CVV, bank credentials, UPI PIN, screen-sharing apps (AnyDesk, TeamViewer, QuickSupport), or threats of "digital arrest", CBI/police/customs action MUST raise `risk_level` to HIGH even when audio is noisy or partial.
@@ -127,15 +127,81 @@ def analyze_content(
         raise ValueError("Either text or file_bytes with mime_type must be provided")
 
     client = _build_genai_client(settings.gemini_api_key)
-    response = client.models.generate_content(
-        model=settings.gemini_text_model,
-        contents=contents,
-        config=types.GenerateContentConfig(
-            system_instruction=ANALYSIS_SYSTEM_INSTRUCTION,
-            response_mime_type="application/json",
-            temperature=0.1,
-        ),
+    candidate_models = list(
+        dict.fromkeys(
+            [
+                settings.gemini_text_model,
+                "gemini-3.5-flash-lite",
+                "gemini-3.1-flash-lite",
+            ]
+        )
     )
+    response = None
+    last_exc: Exception | None = None
+    for model_name in candidate_models:
+        if not model_name:
+            continue
+        try:
+            response = client.models.generate_content(
+                model=model_name,
+                contents=contents,
+                config=types.GenerateContentConfig(
+                    system_instruction=ANALYSIS_SYSTEM_INSTRUCTION,
+                    response_mime_type="application/json",
+                    temperature=0.1,
+                ),
+            )
+            break
+        except Exception as exc:
+            last_exc = exc
+
+    if response is None:
+        if text:
+            rep_result = check_reputation(text)
+            rep_matches = [ReputationMatch(**m) for m in rep_result.get("matches", [])]
+            lowered = text.lower()
+            high_keywords = [
+                "otp",
+                "pin",
+                "cvv",
+                "upi",
+                "kyc",
+                "anydesk",
+                "teamviewer",
+                "quicksupport",
+                "digital arrest",
+                "cbi",
+                "police",
+                "customs",
+                "bit.ly",
+                "blocked",
+            ]
+            matched_kw = [kw for kw in high_keywords if kw in lowered]
+            is_high = bool(rep_matches or matched_kw)
+            return _normalize_verdict(
+                {
+                    "transcript": text,
+                    "detected_language": "en-IN",
+                    "risk_level": "HIGH" if is_high else "LOW",
+                    "scam_category": "suspected_scam" if is_high else "message_review",
+                    "indicators": matched_kw,
+                    "confidence": 0.85 if is_high else 0.5,
+                    "needs_clarification": False,
+                    "spoken_summary": (
+                        "Warning signs were found in this message. Do not click links, share OTP, or send money. Hang up and call 1930."
+                        if is_high
+                        else LOW_UNCERTAINTY_TEXT
+                    ),
+                    "advice_steps": [
+                        "Hang up or close the message",
+                        "Send no money or OTP",
+                        "Call 1930",
+                    ],
+                },
+                rep_matches,
+            )
+        assert last_exc is not None
+        raise last_exc
 
     try:
         raw_data = json.loads(response.text or "{}")

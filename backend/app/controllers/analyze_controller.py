@@ -54,7 +54,7 @@ async def analyze_submission(
                 file_bytes=file_bytes,
                 mime_type=mime_type,
             ),
-            timeout=10.0,
+            timeout=20.0,
         )
     except ValueError as exc:
         raise HTTPException(

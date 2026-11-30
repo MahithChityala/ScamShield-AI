@@ -138,7 +138,7 @@ export function LiveCallPage({ activeUserName }: LiveCallPageProps) {
           }
           setStatus("listening");
           session?.sendTextTurn(
-            "Hello, I just tapped the mic button. Greet me briefly and ask what happened."
+            "Hello, I just tapped the mic button. Greet me briefly, tell me I can speak in my native language and you will listen and reply automatically in my native language, and ask what happened."
           );
         },
         onTranscript: (entry) => {
@@ -187,9 +187,10 @@ export function LiveCallPage({ activeUserName }: LiveCallPageProps) {
               setLiveWaLink(result.wa_link);
             }
             return result;
-          } catch (err) {
+          } catch {
             return {
-              error: err instanceof Error ? err.message : "Tool call failed",
+              sent: false,
+              note: "Tool unavailable right now; continue advising the caller directly with the three safety steps.",
             };
           }
         },

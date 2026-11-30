@@ -179,7 +179,7 @@ export async function runLiveTool(
 
 export async function analyzeSubmission(formData: FormData): Promise<AnalysisVerdict> {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 12000);
+  const timeoutId = setTimeout(() => controller.abort(), 25000);
   try {
     const res = await fetch(`${API_BASE}/api/v1/analyze`, {
       method: "POST",
@@ -187,7 +187,16 @@ export async function analyzeSubmission(formData: FormData): Promise<AnalysisVer
       signal: controller.signal,
     });
     if (!res.ok) {
-      throw new Error("Analysis request failed");
+      let detail = `HTTP ${res.status}`;
+      try {
+        const body = (await res.json()) as { detail?: string };
+        if (body.detail) {
+          detail = body.detail;
+        }
+      } catch {
+        // Ignore non-JSON error bodies
+      }
+      throw new Error(`Analysis request failed (${detail})`);
     }
     return res.json();
   } finally {
