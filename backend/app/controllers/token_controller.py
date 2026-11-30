@@ -56,37 +56,43 @@ async def run_live_tool(
         ) from exc
 
     if payload.name == "send_guardian_alert" and base_result.get("sent") is True:
-        user_id = payload.args.get("user_id")
-        stmt = select(Guardian).where(Guardian.consent.is_(True))
-        if user_id:
-            stmt = stmt.where(Guardian.user_id == str(user_id))
-        result = await db.execute(stmt)
-        guardians = list(result.scalars().all())
-        if not guardians:
+        try:
+            user_id = payload.args.get("user_id")
+            stmt = select(Guardian).where(Guardian.consent.is_(True))
+            if user_id:
+                stmt = stmt.where(Guardian.user_id == str(user_id))
+            result = await db.execute(stmt)
+            guardians = list(result.scalars().all())
+            if not guardians:
+                return {
+                    "sent": False,
+                    "reason": "No consented guardian found for this user.",
+                }
+
+            guardian = guardians[0]
+            summary = str(payload.args.get("summary") or "Possible scam detected on call.")
+            delivery = dispatch_whatsapp_alert(guardian.phone, f"ScamShield Alert: {summary}")
+            alert = Alert(
+                id=str(uuid.uuid4()),
+                user_id=guardian.user_id,
+                guardian_id=guardian.id,
+                channel=delivery["channel"],
+                message=summary,
+                wa_link=delivery["wa_link"],
+                consent_confirmed=True,
+                created_at=datetime.now(timezone.utc),
+            )
+            db.add(alert)
+            await db.commit()
+            return {
+                "sent": True,
+                "guardian_name": guardian.name,
+                "wa_link": delivery["wa_link"],
+            }
+        except Exception as exc:
             return {
                 "sent": False,
-                "reason": "No consented guardian found for this user.",
+                "reason": f"Could not access guardian database: {exc}",
             }
-
-        guardian = guardians[0]
-        summary = str(payload.args.get("summary") or "Possible scam detected on call.")
-        delivery = dispatch_whatsapp_alert(guardian.phone, f"ScamShield Alert: {summary}")
-        alert = Alert(
-            id=str(uuid.uuid4()),
-            user_id=guardian.user_id,
-            guardian_id=guardian.id,
-            channel=delivery["channel"],
-            message=summary,
-            wa_link=delivery["wa_link"],
-            consent_confirmed=True,
-            created_at=datetime.now(timezone.utc),
-        )
-        db.add(alert)
-        await db.commit()
-        return {
-            "sent": True,
-            "guardian_name": guardian.name,
-            "wa_link": delivery["wa_link"],
-        }
 
     return base_result

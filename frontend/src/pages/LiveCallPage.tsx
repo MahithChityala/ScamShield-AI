@@ -136,11 +136,21 @@ export function LiveCallPage() {
             name === "send_guardian_alert" && activeUserId !== "demo-senior-1"
               ? { ...args, user_id: activeUserId }
               : args;
-          const result = await runLiveTool(name, enrichedArgs);
-          if (name === "send_guardian_alert" && result.sent === true && typeof result.wa_link === "string") {
-            setLiveWaLink(result.wa_link);
+          try {
+            const result = await runLiveTool(name, enrichedArgs);
+            if (
+              name === "send_guardian_alert" &&
+              result.sent === true &&
+              typeof result.wa_link === "string"
+            ) {
+              setLiveWaLink(result.wa_link);
+            }
+            return result;
+          } catch (err) {
+            return {
+              error: err instanceof Error ? err.message : "Tool call failed",
+            };
           }
-          return result;
         },
         onClose: (code, reason) => {
           if (!isStale() && code !== 1000) {

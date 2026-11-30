@@ -120,7 +120,16 @@ export async function updateUser(
 export async function fetchLiveToken(): Promise<LiveTokenConfig> {
   const res = await fetch(`${API_BASE}/api/v1/token`, { method: "POST" });
   if (!res.ok) {
-    throw new Error("Could not start live voice session");
+    let detail = `HTTP ${res.status}`;
+    try {
+      const body = (await res.json()) as { detail?: string };
+      if (body.detail) {
+        detail = body.detail;
+      }
+    } catch {
+      // Ignore non-JSON error bodies
+    }
+    throw new Error(`Could not start live voice session (${detail})`);
   }
   return res.json();
 }
