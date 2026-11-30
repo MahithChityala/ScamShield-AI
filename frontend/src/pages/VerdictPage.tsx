@@ -1,10 +1,11 @@
-import { ShieldAlert, Volume2 } from "lucide-react";
+import { CheckCircle2, PhoneCall, ShieldAlert, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   AnalysisVerdict,
   fetchGuardians,
   getActiveUserId,
+  GuardianRecord,
   sendGuardianAlert,
 } from "../services/api";
 
@@ -16,7 +17,10 @@ export function VerdictPage() {
   const state = location.state as { verdict?: AnalysisVerdict } | null;
   const verdict = state?.verdict;
 
+  const [consentedGuardians, setConsentedGuardians] = useState<GuardianRecord[]>([]);
+  const [selectedGuardianId, setSelectedGuardianId] = useState<string>("");
   const [alertStatus, setAlertStatus] = useState<string>("");
+  const [outcomeMessage, setOutcomeMessage] = useState<string>("");
   const [waLink, setWaLink] = useState<string | null>(null);
 
   const summaryText = verdict
@@ -37,6 +41,17 @@ export function VerdictPage() {
 
   useEffect(() => {
     speakVerdict();
+    const activeUserId = getActiveUserId();
+    fetchGuardians(activeUserId)
+      .then((list) => {
+        const consented = list.filter((g) => g.consent);
+        setConsentedGuardians(consented);
+        if (consented.length > 0) {
+          setSelectedGuardianId(consented[0].id);
+        }
+      })
+      .catch(() => {});
+
     return () => {
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
@@ -66,15 +81,20 @@ export function VerdictPage() {
   const handleAlertFamily = async () => {
     const activeUserId = getActiveUserId();
     try {
-      const guardians = await fetchGuardians(activeUserId);
-      const consented = guardians.find((g) => g.consent);
-      if (!consented) {
-        setAlertStatus("Please enable guardian consent in My Family first.");
+      let targetId = selectedGuardianId || consentedGuardians[0]?.id;
+      if (!targetId) {
+        const latest = await fetchGuardians(activeUserId);
+        const consented = latest.filter((g) => g.consent);
+        setConsentedGuardians(consented);
+        targetId = consented[0]?.id;
+      }
+      if (!targetId) {
+        setAlertStatus("Please enable guardian consent in My Profile & Family first.");
         return;
       }
       const alert = await sendGuardianAlert({
         user_id: activeUserId,
-        guardian_id: consented.id,
+        guardian_id: targetId,
         report_id: verdict.report_id,
         message: `ScamShield Alert (${verdict.risk_level}): ${summaryText}`,
         user_confirmed: true,
@@ -89,11 +109,24 @@ export function VerdictPage() {
   return (
     <main className={cardClass}>
       <div className="app-header">
-        <h2>Verdict: {verdict.risk_level}</h2>
-        <span className="badge">{verdict.detected_language}</span>
+        <div className="app-header-top">
+          <h2>Verdict: {verdict.risk_level}</h2>
+          <span className="badge">{verdict.detected_language}</span>
+        </div>
+        <span className="badge">Category: {verdict.scam_category}</span>
       </div>
 
       <p>{summaryText}</p>
+
+      {verdict.indicators.length > 0 && (
+        <div className="indicator-list" aria-label="Warning indicators">
+          {verdict.indicators.map((indicator) => (
+            <span key={indicator} className="badge">
+              {indicator}
+            </span>
+          ))}
+        </div>
+      )}
 
       <button type="button" className="btn" onClick={speakVerdict}>
         <Volume2 size={22} aria-hidden="true" />
@@ -106,6 +139,48 @@ export function VerdictPage() {
           <li key={step}>{step}</li>
         ))}
       </ol>
+
+      <div className="nav-bar">
+        <button
+          type="button"
+          className="btn"
+          onClick={() => setOutcomeMessage("Great — you hung up safely.")}
+        >
+          <CheckCircle2 size={20} aria-hidden="true" />
+          I Hung Up
+        </button>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => setOutcomeMessage("Great — you refused payment and protected your money.")}
+        >
+          <CheckCircle2 size={20} aria-hidden="true" />
+          I Refused Payment
+        </button>
+        <a className="btn btn-helpline" href="tel:1930">
+          <PhoneCall size={20} aria-hidden="true" />
+          Call 1930
+        </a>
+      </div>
+
+      {outcomeMessage && <p role="status">{outcomeMessage}</p>}
+
+      {consentedGuardians.length > 1 && (
+        <div className="field">
+          <label htmlFor="guardian-select">Choose family member</label>
+          <select
+            id="guardian-select"
+            value={selectedGuardianId}
+            onChange={(e) => setSelectedGuardianId(e.target.value)}
+          >
+            {consentedGuardians.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name} ({g.relationship_label ?? "Family"})
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <button type="button" className="btn btn-primary" onClick={() => void handleAlertFamily()}>
         <ShieldAlert size={22} aria-hidden="true" />

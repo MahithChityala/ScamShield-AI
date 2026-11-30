@@ -45,14 +45,11 @@ export function AppRoutes() {
           <NavLink to="/history" className="nav-link">
             History
           </NavLink>
-          <NavLink to="/pilot" className="nav-link">
-            Pilot
-          </NavLink>
         </nav>
       </header>
 
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<HomePage activeUserName={activeUserName} />} />
         <Route path="/live" element={<LiveCallPage />} />
         <Route path="/verdict" element={<VerdictPage />} />
         <Route path="/check" element={<CheckMessagePage />} />
@@ -61,6 +58,11 @@ export function AppRoutes() {
         <Route path="/history" element={<HistoryPage />} />
         <Route path="/pilot" element={<PilotDashboardPage />} />
       </Routes>
+
+      <footer className="app-footer">
+        <span>ScamShield AI — Calm Protection</span>
+        <NavLink to="/pilot">Pilot Dashboard</NavLink>
+      </footer>
     </div>
   );
 }

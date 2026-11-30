@@ -29,7 +29,11 @@ describe("OfflineCard", () => {
 });
 
 describe("AppRoutes", () => {
-  it("renders Home with giant mic button and no language selector pills", () => {
+  it("renders Home with giant mic button, greeting, Call 1930, footer Pilot link, and no language pills", async () => {
+    vi.spyOn(api, "fetchUsers").mockResolvedValue([
+      { id: "u-1", name: "Lakshmi Devi", created_at: "2026-11-30T00:00:00Z" },
+    ]);
+
     render(
       <MemoryRouter initialEntries={["/"]}>
         <AppRoutes />
@@ -37,8 +41,17 @@ describe("AppRoutes", () => {
     );
 
     expect(screen.getByRole("button", { name: /talk to scamshield/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /call 1930/i })).toHaveAttribute("href", "tel:1930");
     expect(screen.queryByRole("button", { name: /hinglish/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /telugu/i })).not.toBeInTheDocument();
+
+    const nav = screen.getByRole("navigation", { name: /main navigation/i });
+    expect(nav).not.toHaveTextContent(/pilot/i);
+    expect(screen.getByRole("contentinfo")).toHaveTextContent(/pilot/i);
+
+    await waitFor(() => {
+      expect(screen.getByText(/hello, lakshmi devi/i)).toBeInTheDocument();
+    });
   });
 
   it("renders LOW verdict with uncertainty text (never SAFE) and requires explicit tap before alert", async () => {
@@ -213,6 +226,62 @@ describe("AppRoutes", () => {
       expect(screen.getByRole("heading", { name: /pilot dashboard/i })).toBeInTheDocument();
       expect(screen.getByText(/91\.7%/i)).toBeInTheDocument();
       expect(screen.getByText(/Telugu: 6/i)).toBeInTheDocument();
+    });
+  });
+
+  it("renders Verdict indicators, guardian selector, Call 1930, and outcome buttons", async () => {
+    vi.spyOn(api, "fetchGuardians").mockResolvedValue([
+      {
+        id: "g-1",
+        user_id: "u-1",
+        name: "Ravi",
+        phone: "+919876543211",
+        consent: true,
+        created_at: "2026-11-30T00:00:00Z",
+      },
+      {
+        id: "g-2",
+        user_id: "u-1",
+        name: "Meena",
+        phone: "+919876543222",
+        consent: true,
+        created_at: "2026-11-30T00:00:00Z",
+      },
+    ]);
+
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: "/verdict",
+            state: {
+              verdict: {
+                transcript: "Share OTP and install AnyDesk",
+                detected_language: "Hinglish",
+                risk_level: "HIGH",
+                scam_category: "digital_arrest",
+                indicators: ["OTP request", "AnyDesk"],
+                confidence: 0.95,
+                needs_clarification: false,
+                spoken_summary: "Do not share OTP.",
+                advice_steps: ["Hang up", "Send no money or OTP", "Call 1930"],
+              },
+            },
+          },
+        ]}
+      >
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(/digital_arrest/i)).toBeInTheDocument();
+    expect(screen.getByText(/otp request/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /call 1930/i })).toHaveAttribute("href", "tel:1930");
+    expect(screen.getByRole("button", { name: /i hung up/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /i refused payment/i })).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/choose family member/i)).toBeInTheDocument();
     });
   });
 });
