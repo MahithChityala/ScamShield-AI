@@ -1,4 +1,5 @@
-import { NavLink, Route, Routes } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { CheckMessagePage } from "./pages/CheckMessagePage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { HomePage } from "./pages/HomePage";
@@ -6,12 +7,31 @@ import { LiveCallPage } from "./pages/LiveCallPage";
 import { MyFamilyPage } from "./pages/MyFamilyPage";
 import { PilotDashboardPage } from "./pages/PilotDashboardPage";
 import { VerdictPage } from "./pages/VerdictPage";
+import { fetchUsers, getActiveUserId } from "./services/api";
 
 export function AppRoutes() {
+  const location = useLocation();
+  const [activeUserName, setActiveUserName] = useState<string>("Set Profile");
+
+  useEffect(() => {
+    const activeId = getActiveUserId();
+    fetchUsers()
+      .then((users) => {
+        const match = users.find((u) => u.id === activeId) ?? users[0];
+        setActiveUserName(match ? match.name : "Set Profile");
+      })
+      .catch(() => {});
+  }, [location.pathname]);
+
   return (
     <div className="app-shell">
       <header className="app-header">
-        <h1 className="app-title">ScamShield AI</h1>
+        <div className="app-header-top">
+          <h1 className="app-title">ScamShield AI</h1>
+          <NavLink to="/profile" className="badge" aria-label="Active profile">
+            {activeUserName}
+          </NavLink>
+        </div>
         <nav className="nav-bar" aria-label="Main navigation">
           <NavLink to="/" className="nav-link" end>
             Home
