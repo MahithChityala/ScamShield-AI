@@ -208,17 +208,24 @@ export function LiveCallPage() {
       }
     }
 
+    const lower = fullTranscript.toLowerCase();
+    const highRiskKeywords = ["otp", "anydesk", "teamviewer", "arrest", "kyc", "upi", "pin", "cvv"];
+    const matched = highRiskKeywords.filter((kw) => lower.includes(kw));
+
     navigate("/verdict", {
       state: {
         verdict: {
           transcript: fullTranscript || "No speech captured.",
           detected_language: detectedLanguage,
-          risk_level: "LOW",
-          scam_category: "live_call_review",
-          indicators: [],
-          confidence: 0.5,
+          risk_level: matched.length > 0 ? "HIGH" : "LOW",
+          scam_category: matched.length > 0 ? "suspected_scam" : "live_call_review",
+          indicators: matched,
+          confidence: matched.length > 0 ? 0.8 : 0.5,
           needs_clarification: false,
-          spoken_summary: "No warning signs found, but I cannot be sure.",
+          spoken_summary:
+            matched.length > 0
+              ? "Warning signs were mentioned in your call. Do not share any OTP, PIN, or install screen-sharing apps. Hang up and call 1930."
+              : "No warning signs found, but I cannot be sure.",
           advice_steps: ["Hang up if unsure", "Send no money or OTP", "Call 1930"],
         },
       },

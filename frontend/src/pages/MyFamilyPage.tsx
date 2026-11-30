@@ -1,14 +1,22 @@
 import { FormEvent, useEffect, useState } from "react";
 import {
   createGuardian,
+  createUser,
   fetchGuardians,
+  fetchUsers,
+  getActiveUserId,
   GuardianRecord,
+  setActiveUserId,
   updateGuardianConsent,
+  UserRecord,
 } from "../services/api";
 
-const DEFAULT_USER_ID = "demo-senior-1";
-
 export function MyFamilyPage() {
+  const [users, setUsers] = useState<UserRecord[]>([]);
+  const [activeUserId, setLocalUserId] = useState<string>(() => getActiveUserId());
+  const [userName, setUserName] = useState("");
+  const [userPhone, setUserPhone] = useState("");
+
   const [guardians, setGuardians] = useState<GuardianRecord[]>([]);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -16,28 +24,78 @@ export function MyFamilyPage() {
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
 
-  const loadGuardians = async () => {
+  const loadUsersAndGuardians = async (targetUserId?: string) => {
     try {
-      const list = await fetchGuardians(DEFAULT_USER_ID);
-      setGuardians(list);
+      const userList = await fetchUsers();
+      setUsers(userList);
+      let resolvedId = targetUserId ?? activeUserId;
+      if (userList.length > 0 && !userList.some((u) => u.id === resolvedId)) {
+        resolvedId = userList[0].id;
+      }
+      if (userList.some((u) => u.id === resolvedId)) {
+        setActiveUserId(resolvedId);
+        setLocalUserId(resolvedId);
+        const list = await fetchGuardians(resolvedId);
+        setGuardians(list);
+      } else {
+        setGuardians([]);
+      }
     } catch {
-      // Keep empty list when offline
+      // Keep current state when offline
     }
   };
 
   useEffect(() => {
-    void loadGuardians();
+    void loadUsersAndGuardians();
   }, []);
 
-  const handleAdd = async (e: FormEvent) => {
+  const handleSelectUser = async (newUserId: string) => {
+    setError("");
+    setActiveUserId(newUserId);
+    setLocalUserId(newUserId);
+    try {
+      const list = await fetchGuardians(newUserId);
+      setGuardians(list);
+    } catch {
+      setError("Could not load family contacts for this profile.");
+    }
+  };
+
+  const handleCreateUser = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!userName.trim()) {
+      return;
+    }
+    setError("");
+    try {
+      const created = await createUser({
+        name: userName.trim(),
+        phone: userPhone.trim() || undefined,
+      });
+      setUsers((prev) => [...prev, created]);
+      setActiveUserId(created.id);
+      setLocalUserId(created.id);
+      setGuardians([]);
+      setUserName("");
+      setUserPhone("");
+    } catch {
+      setError("Could not create user profile right now.");
+    }
+  };
+
+  const handleAddGuardian = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !phone.trim()) {
+      return;
+    }
+    if (users.length === 0) {
+      setError("Please create your profile above first before adding family contacts.");
       return;
     }
     setError("");
     try {
       const created = await createGuardian({
-        user_id: DEFAULT_USER_ID,
+        user_id: activeUserId,
         name: name.trim(),
         phone: phone.trim(),
         relationship_label: relationship.trim() || undefined,
@@ -66,9 +124,55 @@ export function MyFamilyPage() {
   return (
     <main className="card">
       <h2>My Family</h2>
-      <p>We only alert your family member when consent is turned on and you say yes.</p>
+      <p>Choose or create your profile, then add family members to alert when you say yes.</p>
 
-      <form onSubmit={handleAdd}>
+      <section className="card" aria-label="User Profile">
+        <h3>Who Is Using ScamShield?</h3>
+        {users.length > 0 && (
+          <div className="field">
+            <label htmlFor="active-user-select">Active Profile</label>
+            <select
+              id="active-user-select"
+              value={activeUserId}
+              onChange={(e) => void handleSelectUser(e.target.value)}
+            >
+              {users.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name} {u.phone ? `(${u.phone})` : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <form onSubmit={handleCreateUser}>
+          <div className="field">
+            <label htmlFor="user-name">Your Name (New Profile)</label>
+            <input
+              id="user-name"
+              value={userName}
+              onChange={(e) => setUserName(e.target.value)}
+              placeholder="e.g. Lakshmi Devi"
+              required
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="user-phone">Your Phone (Optional)</label>
+            <input
+              id="user-phone"
+              value={userPhone}
+              onChange={(e) => setUserPhone(e.target.value)}
+              placeholder="+919876543210"
+            />
+          </div>
+          <button type="submit" className="btn btn-primary">
+            Create Profile
+          </button>
+        </form>
+      </section>
+
+      <form onSubmit={handleAddGuardian}>
+        <h3>Add Family Contact</h3>
         <div className="field">
           <label htmlFor="guardian-name">Family Member Name</label>
           <input

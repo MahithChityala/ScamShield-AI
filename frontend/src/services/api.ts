@@ -23,6 +23,14 @@ export interface LiveTokenConfig {
   }>;
 }
 
+export interface UserRecord {
+  id: string;
+  name: string;
+  phone?: string | null;
+  preferred_language?: string | null;
+  created_at: string;
+}
+
 export interface GuardianRecord {
   id: string;
   user_id: string;
@@ -56,6 +64,43 @@ export interface PilotMetrics {
 }
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
+const ACTIVE_USER_KEY = "scamshield_active_user_id";
+
+export function getActiveUserId(): string {
+  if (typeof window === "undefined") {
+    return "demo-senior-1";
+  }
+  return window.localStorage.getItem(ACTIVE_USER_KEY) || "demo-senior-1";
+}
+
+export function setActiveUserId(userId: string): void {
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(ACTIVE_USER_KEY, userId);
+  }
+}
+
+export async function fetchUsers(): Promise<UserRecord[]> {
+  const res = await fetch(`${API_BASE}/api/v1/users`);
+  if (!res.ok) {
+    throw new Error("Could not load users");
+  }
+  return res.json();
+}
+
+export async function createUser(payload: {
+  name: string;
+  phone?: string;
+}): Promise<UserRecord> {
+  const res = await fetch(`${API_BASE}/api/v1/users`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new Error("Could not create profile");
+  }
+  return res.json();
+}
 
 export async function fetchLiveToken(): Promise<LiveTokenConfig> {
   const res = await fetch(`${API_BASE}/api/v1/token`, { method: "POST" });
@@ -81,14 +126,21 @@ export async function runLiveTool(
 }
 
 export async function analyzeSubmission(formData: FormData): Promise<AnalysisVerdict> {
-  const res = await fetch(`${API_BASE}/api/v1/analyze`, {
-    method: "POST",
-    body: formData,
-  });
-  if (!res.ok) {
-    throw new Error("Analysis request failed");
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 12000);
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/analyze`, {
+      method: "POST",
+      body: formData,
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      throw new Error("Analysis request failed");
+    }
+    return res.json();
+  } finally {
+    clearTimeout(timeoutId);
   }
-  return res.json();
 }
 
 export async function fetchReports(): Promise<AnalysisVerdict[]> {

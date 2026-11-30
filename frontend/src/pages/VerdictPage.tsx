@@ -1,9 +1,13 @@
 import { ShieldAlert, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { AnalysisVerdict, fetchGuardians, sendGuardianAlert } from "../services/api";
+import {
+  AnalysisVerdict,
+  fetchGuardians,
+  getActiveUserId,
+  sendGuardianAlert,
+} from "../services/api";
 
-const DEFAULT_USER_ID = "demo-senior-1";
 const LOW_UNCERTAINTY = "No warning signs found, but I cannot be sure.";
 
 export function VerdictPage() {
@@ -60,15 +64,16 @@ export function VerdictPage() {
         : "card verdict-low";
 
   const handleAlertFamily = async () => {
+    const activeUserId = getActiveUserId();
     try {
-      const guardians = await fetchGuardians(DEFAULT_USER_ID);
+      const guardians = await fetchGuardians(activeUserId);
       const consented = guardians.find((g) => g.consent);
       if (!consented) {
         setAlertStatus("Please enable guardian consent in My Family first.");
         return;
       }
       const alert = await sendGuardianAlert({
-        user_id: DEFAULT_USER_ID,
+        user_id: activeUserId,
         guardian_id: consented.id,
         report_id: verdict.report_id,
         message: `ScamShield Alert (${verdict.risk_level}): ${summaryText}`,
