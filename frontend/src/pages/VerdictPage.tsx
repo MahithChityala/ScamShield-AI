@@ -1,3 +1,19 @@
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  FormControl,
+  InputLabel,
+  List,
+  ListItem,
+  ListItemText,
+  MenuItem,
+  Paper,
+  Select,
+  Stack,
+  Typography,
+} from "@mui/material";
 import { CheckCircle2, PhoneCall, ShieldAlert, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -63,22 +79,24 @@ export function VerdictPage() {
 
   if (!verdict) {
     return (
-      <main className="card">
-        <h2>No Verdict Yet</h2>
-        <p>Start a live call or check a message first.</p>
-        <button type="button" className="btn btn-primary" onClick={() => navigate("/")}>
+      <Paper elevation={0} sx={{ p: 3, borderRadius: 4, border: "1px solid #e2e8f0" }}>
+        <Typography variant="h2" gutterBottom>
+          No Verdict Yet
+        </Typography>
+        <Typography sx={{ mb: 2 }}>Start a live call or check a message first.</Typography>
+        <Button variant="contained" onClick={() => navigate("/")}>
           Go Home
-        </button>
-      </main>
+        </Button>
+      </Paper>
     );
   }
 
-  const cardClass =
+  const riskColors =
     verdict.risk_level === "HIGH"
-      ? "card verdict-high"
+      ? { bg: "#fee2e2", border: "#991b1b", text: "#7f1d1d" }
       : verdict.risk_level === "MEDIUM"
-        ? "card verdict-medium"
-        : "card verdict-low";
+        ? { bg: "#fef3c7", border: "#92400e", text: "#78350f" }
+        : { bg: "#dcfce7", border: "#166534", text: "#14532d" };
 
   const handleAlertFamily = async () => {
     const activeUserId = getActiveUserId();
@@ -109,127 +127,172 @@ export function VerdictPage() {
   };
 
   return (
-    <main className={cardClass}>
-      <div className="app-header">
-        <div className="app-header-top">
-          <h2>Verdict: {verdict.risk_level}</h2>
-          <span className="badge">{verdict.detected_language}</span>
-        </div>
-        <span className="badge">Category: {verdict.scam_category}</span>
-      </div>
-
-      <p>{summaryText}</p>
-
-      {verdict.indicators.length > 0 && (
-        <div className="indicator-list" aria-label="Warning indicators">
-          {verdict.indicators.map((indicator) => (
-            <span key={indicator} className="badge">
-              {indicator}
-            </span>
-          ))}
-        </div>
-      )}
-
-      <button type="button" className="btn" onClick={speakVerdict}>
-        <Volume2 size={22} aria-hidden="true" />
-        Read Verdict Aloud
-      </button>
-
-      <h3>3 Safety Steps</h3>
-      <ol>
-        {verdict.advice_steps.map((step) => (
-          <li key={step}>{step}</li>
-        ))}
-      </ol>
-
-      <div className="nav-bar">
-        <button
-          type="button"
-          className="btn"
-          onClick={() => {
-            setOutcomeMessage("Great — you hung up safely.");
-            const activeId = getActiveUserId();
-            void recordPilotLog({
-              user_id: activeId !== "demo-senior-1" ? activeId : null,
-              report_id: verdict.report_id,
-              verdict_latency_ms: 0,
-              action_taken: "hung_up",
-              detected_language: verdict.detected_language,
-            });
-          }}
+    <Paper
+      component="main"
+      elevation={0}
+      sx={{
+        p: { xs: 2.5, md: 3.5 },
+        borderRadius: 4,
+        bgcolor: riskColors.bg,
+        border: `2px solid ${riskColors.border}`,
+        color: riskColors.text,
+      }}
+    >
+      <Stack spacing={2.5}>
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}
         >
-          <CheckCircle2 size={20} aria-hidden="true" />
-          I Hung Up
-        </button>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => {
-            setOutcomeMessage("Great — you refused payment and protected your money.");
-            const activeId = getActiveUserId();
-            void recordPilotLog({
-              user_id: activeId !== "demo-senior-1" ? activeId : null,
-              report_id: verdict.report_id,
-              verdict_latency_ms: 0,
-              action_taken: "refused_payment",
-              detected_language: verdict.detected_language,
-            });
-          }}
-        >
-          <CheckCircle2 size={20} aria-hidden="true" />
-          I Refused Payment
-        </button>
-        <a className="btn btn-helpline" href="tel:1930">
-          <PhoneCall size={20} aria-hidden="true" />
-          Call 1930
-        </a>
-      </div>
+          <Typography variant="h2">Verdict: {verdict.risk_level}</Typography>
+          <Stack direction="row" spacing={1}>
+            <Chip label={verdict.detected_language} sx={{ bgcolor: "#fff", fontWeight: 700 }} />
+            <Chip
+              label={`Category: ${verdict.scam_category}`}
+              sx={{ bgcolor: "#fff", fontWeight: 700 }}
+            />
+          </Stack>
+        </Stack>
 
-      {outcomeMessage && <p role="status">{outcomeMessage}</p>}
+        <Typography variant="body1">{summaryText}</Typography>
 
-      {consentedGuardians.length > 1 && (
-        <div className="field">
-          <label htmlFor="guardian-select">Choose family member</label>
-          <select
-            id="guardian-select"
-            value={selectedGuardianId}
-            onChange={(e) => setSelectedGuardianId(e.target.value)}
-          >
-            {consentedGuardians.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name} ({g.relationship_label ?? "Family"})
-              </option>
+        {verdict.indicators.length > 0 && (
+          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }} aria-label="Warning indicators">
+            {verdict.indicators.map((indicator) => (
+              <Chip key={indicator} label={indicator} sx={{ bgcolor: "#fff", fontWeight: 700 }} />
             ))}
-          </select>
-        </div>
-      )}
+          </Stack>
+        )}
 
-      <button type="button" className="btn btn-primary" onClick={() => void handleAlertFamily()}>
-        <ShieldAlert size={22} aria-hidden="true" />
-        Yes, Alert My Family
-      </button>
+        <Box>
+          <Button
+            variant="outlined"
+            startIcon={<Volume2 size={22} aria-hidden="true" />}
+            onClick={speakVerdict}
+            sx={{ bgcolor: "#fff" }}
+          >
+            Read Verdict Aloud
+          </Button>
+        </Box>
 
-      {alertStatus && <p role="status">{alertStatus}</p>}
-      {waLink && (
-        <a
-          className="btn btn-primary"
-          href={waLink}
-          target="_blank"
-          rel="noreferrer"
-          onClick={() => {
-            const activeId = getActiveUserId();
-            void recordPilotLog({
-              user_id: activeId !== "demo-senior-1" ? activeId : null,
-              report_id: verdict.report_id,
-              verdict_latency_ms: 0,
-              alert_opened_seconds: Math.max(1, Math.round((Date.now() - mountedAt) / 1000)),
-              detected_language: verdict.detected_language,
-            });
-          }}
-        >
-          Open WhatsApp Alert
-        </a>
-      )}
-    </main>
+        <Paper variant="outlined" sx={{ p: 2, borderRadius: 3, bgcolor: "#ffffff", color: "#0f172a" }}>
+          <Typography variant="h3" gutterBottom>
+            3 Safety Steps
+          </Typography>
+          <List dense>
+            {verdict.advice_steps.map((step, i) => (
+              <ListItem key={step} disableGutters>
+                <ListItemText primary={`${i + 1}. ${step}`} />
+              </ListItem>
+            ))}
+          </List>
+        </Paper>
+
+        <Stack direction="row" spacing={1.5} useFlexGap sx={{ flexWrap: "wrap" }}>
+          <Button
+            variant="outlined"
+            sx={{ bgcolor: "#fff" }}
+            startIcon={<CheckCircle2 size={20} aria-hidden="true" />}
+            onClick={() => {
+              setOutcomeMessage("Great — you hung up safely.");
+              const activeId = getActiveUserId();
+              void recordPilotLog({
+                user_id: activeId !== "demo-senior-1" ? activeId : null,
+                report_id: verdict.report_id,
+                verdict_latency_ms: 0,
+                action_taken: "hung_up",
+                detected_language: verdict.detected_language,
+              });
+            }}
+          >
+            I Hung Up
+          </Button>
+          <Button
+            variant="outlined"
+            sx={{ bgcolor: "#fff" }}
+            startIcon={<CheckCircle2 size={20} aria-hidden="true" />}
+            onClick={() => {
+              setOutcomeMessage("Great — you refused payment and protected your money.");
+              const activeId = getActiveUserId();
+              void recordPilotLog({
+                user_id: activeId !== "demo-senior-1" ? activeId : null,
+                report_id: verdict.report_id,
+                verdict_latency_ms: 0,
+                action_taken: "refused_payment",
+                detected_language: verdict.detected_language,
+              });
+            }}
+          >
+            I Refused Payment
+          </Button>
+          <Button
+            variant="outlined"
+            component="a"
+            href="tel:1930"
+            sx={{ bgcolor: "#fff7ed", color: "#9a3412", borderColor: "#c2410c" }}
+            startIcon={<PhoneCall size={20} aria-hidden="true" />}
+          >
+            Call 1930
+          </Button>
+        </Stack>
+
+        {outcomeMessage && <Alert severity="success">{outcomeMessage}</Alert>}
+
+        {consentedGuardians.length > 1 && (
+          <FormControl fullWidth sx={{ bgcolor: "#fff", borderRadius: 2 }}>
+            <InputLabel id="guardian-select-label">Choose family member</InputLabel>
+            <Select
+              labelId="guardian-select-label"
+              label="Choose family member"
+              value={selectedGuardianId}
+              onChange={(e) => setSelectedGuardianId(e.target.value)}
+            >
+              {consentedGuardians.map((g) => (
+                <MenuItem key={g.id} value={g.id}>
+                  {g.name} ({g.relationship_label ?? "Family"})
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        )}
+
+        <Box>
+          <Button
+            variant="contained"
+            startIcon={<ShieldAlert size={22} aria-hidden="true" />}
+            onClick={() => void handleAlertFamily()}
+          >
+            Yes, Alert My Family
+          </Button>
+        </Box>
+
+        {alertStatus && <Alert severity="info">{alertStatus}</Alert>}
+
+        {waLink && (
+          <Box>
+            <Button
+              variant="contained"
+              color="success"
+              component="a"
+              href={waLink}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => {
+                const activeId = getActiveUserId();
+                void recordPilotLog({
+                  user_id: activeId !== "demo-senior-1" ? activeId : null,
+                  report_id: verdict.report_id,
+                  verdict_latency_ms: 0,
+                  alert_opened_seconds: Math.max(1, Math.round((Date.now() - mountedAt) / 1000)),
+                  detected_language: verdict.detected_language,
+                });
+              }}
+            >
+              Open WhatsApp Alert
+            </Button>
+          </Box>
+        )}
+      </Stack>
+    </Paper>
   );
 }

@@ -1,3 +1,4 @@
+import { Alert, Box, Button, Chip, Paper, Stack, Typography } from "@mui/material";
 import { PhoneOff, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -264,85 +265,110 @@ export function LiveCallPage() {
   const waveHeights = [0.35, 0.7, 1.0, 0.8, 0.45];
 
   return (
-    <main className="card">
-      <div className="app-header">
-        <h2>Live Call</h2>
-        <span className="badge" aria-label="Detected language">
-          Language: {detectedLanguage}
-        </span>
-      </div>
+    <Paper elevation={0} sx={{ p: { xs: 2.5, md: 3.5 }, borderRadius: 4, border: "1px solid #e2e8f0" }}>
+      <Stack spacing={2.5}>
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}
+        >
+          <Typography variant="h2">Live Call</Typography>
+          <Chip
+            label={`Language: ${detectedLanguage}`}
+            aria-label="Detected language"
+            color="primary"
+            variant="outlined"
+            sx={{ fontWeight: 700 }}
+          />
+        </Stack>
 
-      {status === "connecting" && <p>Connecting calmly to ScamShield...</p>}
+        {status === "connecting" && <Typography>Connecting calmly to ScamShield...</Typography>}
 
-      {status === "listening" && (
-        <div className="voice-meter-card" aria-label="Microphone activity">
-          <div className="voice-waves" aria-hidden="true">
-            {waveHeights.map((factor, idx) => {
-              const barHeight = Math.max(12, Math.round(12 + (micLevel / 100) * 44 * factor));
-              return (
-                <span
-                  key={idx}
-                  className="voice-bar"
-                  style={{ height: `${barHeight}px` }}
-                />
-              );
-            })}
-          </div>
-          <p>
-            Listening — speak in your own language ({chunksSent} audio chunks sent)
-          </p>
-        </div>
-      )}
-
-      {(status === "noisy" || status === "error") && (
-        <div className="card verdict-medium" role="alert">
-          <p>
-            {status === "noisy"
-              ? "The line sounds noisy. You can retry or check a message instead."
-              : "Live voice could not connect right now. You can retry or upload a message."}
-          </p>
-          {statusDetail && <p>{statusDetail}</p>}
-          <div className="nav-bar">
-            <button type="button" className="btn btn-primary" onClick={() => void startSession()}>
-              <RefreshCw size={20} aria-hidden="true" />
-              Retry Voice
-            </button>
-            <button type="button" className="btn" onClick={() => navigate("/check")}>
-              Check a Message
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div className="transcript-box" aria-live="polite">
-        {transcript.length === 0 ? (
-          <p>Waiting for speech...</p>
-        ) : (
-          transcript.map((item, idx) => (
-            <p key={`${item.speaker}-${idx}`}>
-              <strong>{item.speaker === "user" ? "You" : "ScamShield"}:</strong> {item.text}
-            </p>
-          ))
+        {status === "listening" && (
+          <Paper
+            variant="outlined"
+            aria-label="Microphone activity"
+            sx={{
+              p: 2.5,
+              borderRadius: 3,
+              borderColor: "primary.main",
+              bgcolor: "#f8fbff",
+              textAlign: "center",
+            }}
+          >
+            <div className="voice-waves" aria-hidden="true">
+              {waveHeights.map((factor, idx) => {
+                const barHeight = Math.max(12, Math.round(12 + (micLevel / 100) * 44 * factor));
+                return <span key={idx} className="voice-bar" style={{ height: `${barHeight}px` }} />;
+              })}
+            </div>
+            <Typography sx={{ mt: 1 }}>
+              Listening — speak in your own language ({chunksSent} audio chunks sent)
+            </Typography>
+          </Paper>
         )}
-      </div>
 
-      {liveWaLink && (
-        <a className="btn btn-primary" href={liveWaLink} target="_blank" rel="noreferrer">
-          Open WhatsApp Alert
-        </a>
-      )}
+        {(status === "noisy" || status === "error") && (
+          <Alert severity="warning" sx={{ borderRadius: 3 }}>
+            <Typography>
+              {status === "noisy"
+                ? "The line sounds noisy. You can retry or check a message instead."
+                : "Live voice could not connect right now. You can retry or upload a message."}
+            </Typography>
+            {statusDetail && <Typography sx={{ mt: 0.5 }}>{statusDetail}</Typography>}
+            <Stack direction="row" spacing={1.5} useFlexGap sx={{ mt: 1.5, flexWrap: "wrap" }}>
+              <Button
+                variant="contained"
+                startIcon={<RefreshCw size={20} aria-hidden="true" />}
+                onClick={() => void startSession()}
+              >
+                Retry Voice
+              </Button>
+              <Button variant="outlined" onClick={() => navigate("/check")}>
+                Check a Message
+              </Button>
+            </Stack>
+          </Alert>
+        )}
 
-      <button
-        type="button"
-        className="btn btn-danger"
-        onClick={() => void handleFinish()}
-        disabled={analyzing}
-      >
-        <PhoneOff size={20} aria-hidden="true" />
-        {analyzing ? "Creating Your Report..." : "End & See Verdict"}
-      </button>
+        <Paper variant="outlined" sx={{ p: 2, borderRadius: 3, minHeight: 110 }} aria-live="polite">
+          {transcript.length === 0 ? (
+            <Typography color="text.secondary">Waiting for speech...</Typography>
+          ) : (
+            transcript.map((item, idx) => (
+              <Typography key={`${item.speaker}-${idx}`} sx={{ mb: 1 }}>
+                <strong>{item.speaker === "user" ? "You" : "ScamShield"}:</strong> {item.text}
+              </Typography>
+            ))
+          )}
+        </Paper>
 
-      {status === "error" && <OfflineCard />}
-    </main>
+        {liveWaLink && (
+          <Button
+            variant="contained"
+            component="a"
+            href={liveWaLink}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open WhatsApp Alert
+          </Button>
+        )}
+
+        <Box>
+          <Button
+            variant="contained"
+            color="error"
+            startIcon={<PhoneOff size={20} aria-hidden="true" />}
+            onClick={() => void handleFinish()}
+            disabled={analyzing}
+          >
+            {analyzing ? "Creating Your Report..." : "End & See Verdict"}
+          </Button>
+        </Box>
+
+        {status === "error" && <OfflineCard />}
+      </Stack>
+    </Paper>
   );
 }

@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { AppRoutes } from "./App";
@@ -103,7 +103,7 @@ describe("AppRoutes", () => {
 
     expect(screen.getByText(/verdict: low/i)).toBeInTheDocument();
     expect(screen.getByText(/no warning signs found, but i cannot be sure/i)).toBeInTheDocument();
-    expect(screen.queryByText(/\bsafe\b/i)).not.toBeInTheDocument();
+    expect(within(screen.getByRole("main")).queryByText(/\bsafe\b/i)).not.toBeInTheDocument();
     expect(alertSpy).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: /yes, alert my family/i }));

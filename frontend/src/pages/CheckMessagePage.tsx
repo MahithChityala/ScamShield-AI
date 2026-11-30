@@ -1,3 +1,4 @@
+import { Alert, Box, Button, Paper, Stack, TextField, Typography } from "@mui/material";
 import { FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { analyzeSubmission, getActiveUserId, recordPilotLog } from "../services/api";
@@ -48,37 +49,52 @@ export function CheckMessagePage() {
   };
 
   return (
-    <main className="card">
-      <h2>Check a Message</h2>
-      <p>Paste a suspicious SMS, WhatsApp text, link, or upload a screenshot or recording.</p>
-      <form onSubmit={handleSubmit}>
-        <div className="field">
-          <label htmlFor="message-text">Message or Link</label>
-          <textarea
-            id="message-text"
-            rows={4}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Paste message or link here..."
-          />
-        </div>
+    <Paper
+      component="main"
+      elevation={0}
+      sx={{ p: { xs: 2.5, md: 3.5 }, borderRadius: 4, border: "1px solid #e2e8f0" }}
+    >
+      <Stack spacing={2.5} component="form" onSubmit={handleSubmit}>
+        <Typography variant="h2">Check a Message</Typography>
+        <Typography color="text.secondary">
+          Paste a suspicious SMS, WhatsApp text, link, or upload a screenshot or recording.
+        </Typography>
 
-        <div className="field">
-          <label htmlFor="message-file">Screenshot or Audio Recording (Optional)</label>
+        <TextField
+          id="message-text"
+          label="Message or Link"
+          multiline
+          rows={4}
+          fullWidth
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Paste message or link here..."
+        />
+
+        <Box>
+          <Typography
+            component="label"
+            htmlFor="message-file"
+            sx={{ fontWeight: 700, display: "block", mb: 1 }}
+          >
+            Screenshot or Audio Recording (Optional)
+          </Typography>
           <input
             id="message-file"
             type="file"
             accept="image/*,audio/*"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           />
-        </div>
+        </Box>
 
-        {error && <p role="alert">{error}</p>}
+        {error && <Alert severity="error">{error}</Alert>}
 
-        <button type="submit" className="btn btn-primary" disabled={submitting}>
-          {submitting ? "Checking..." : "Check Now"}
-        </button>
-      </form>
-    </main>
+        <Box>
+          <Button type="submit" variant="contained" disabled={submitting}>
+            {submitting ? "Checking..." : "Check Now"}
+          </Button>
+        </Box>
+      </Stack>
+    </Paper>
   );
 }

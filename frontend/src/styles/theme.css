@@ -1,270 +1,49 @@
-:root {
-  --bg-page: #fcfbf7;
-  --bg-surface: #ffffff;
-  --text-primary: #0f172a;
-  --text-muted: #334155;
-  --border-strong: #1e293b;
-  --border-soft: #cbd5e1;
-  --primary: #0b4f6c;
-  --primary-hover: #083b52;
-  --primary-text: #ffffff;
-  --focus-ring: #d97706;
-  --danger-bg: #fee2e2;
-  --danger-border: #991b1b;
-  --danger-text: #7f1d1d;
-  --amber-bg: #fef3c7;
-  --amber-border: #92400e;
-  --amber-text: #78350f;
-  --low-bg: #dcfce7;
-  --low-border: #166534;
-  --low-text: #14532d;
-  --shadow-card: 0 4px 14px rgba(15, 23, 42, 0.08);
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html,
-body {
-  margin: 0;
-  padding: 0;
-  background-color: var(--bg-page);
-  color: var(--text-primary);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-size: 20px;
-  line-height: 1.55;
-}
-
-button,
-input,
-textarea,
-select,
-a {
-  font-family: inherit;
-  font-size: 20px;
-}
-
-:focus-visible {
-  outline: 4px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
-.app-shell {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 20px 16px 32px;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.app-header {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  border-bottom: 3px solid var(--border-strong);
-  padding-bottom: 14px;
-}
-
-.app-header-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.app-title {
-  margin: 0;
-  font-size: 28px;
-  font-weight: 800;
-  color: var(--primary);
-}
-
-.nav-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.nav-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 56px;
-  padding: 12px 16px;
-  border: 2px solid var(--border-strong);
-  border-radius: 14px;
-  text-decoration: none;
-  color: var(--text-primary);
-  font-weight: 700;
-  background: var(--bg-surface);
-}
-
-.nav-link.active {
-  background: var(--primary);
-  color: var(--primary-text);
-  border-color: var(--primary);
-}
-
-.primary-action-area {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  padding: 28px 18px;
-  text-align: center;
-}
-
 @keyframes micPulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(11, 79, 108, 0.45);
+    box-shadow: 0 0 0 0 rgba(21, 101, 192, 0.45);
   }
   70% {
-    box-shadow: 0 0 0 22px rgba(11, 79, 108, 0);
+    box-shadow: 0 0 0 24px rgba(21, 101, 192, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(11, 79, 108, 0);
+    box-shadow: 0 0 0 0 rgba(21, 101, 192, 0);
   }
 }
 
 .giant-mic-btn {
-  width: 232px;
-  height: 232px;
+  width: 210px;
+  height: 210px;
   border-radius: 50%;
-  border: 4px solid var(--text-primary);
-  background-color: var(--primary);
-  color: var(--primary-text);
-  font-size: 24px;
+  border: 6px solid #dbeafe;
+  background: radial-gradient(circle at 35% 30%, #3b82f6 0%, #1565c0 65%, #0d47a1 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 22px;
   font-weight: 800;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
   cursor: pointer;
   animation: micPulse 2.4s infinite;
+  transition: transform 150ms ease;
 }
 
 .giant-mic-btn:hover {
-  background-color: var(--primary-hover);
+  transform: scale(1.03);
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 56px;
-  padding: 14px 20px;
-  border-radius: 14px;
-  border: 2px solid var(--border-strong);
-  font-weight: 700;
-  cursor: pointer;
-  text-decoration: none;
-  background: var(--bg-surface);
-  color: var(--text-primary);
-}
-
-.btn-primary {
-  background: var(--primary);
-  color: var(--primary-text);
-  border-color: var(--primary);
-}
-
-.btn-danger {
-  background: #b91c1c;
-  color: #ffffff;
-  border-color: #7f1d1d;
-}
-
-.btn-helpline {
-  background: #fff7ed;
-  color: #9a3412;
-  border-color: #c2410c;
-}
-
-.card {
-  border: 2px solid var(--border-strong);
-  border-radius: 16px;
-  padding: 20px;
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-card);
+.decorative-waves {
   display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.verdict-high {
-  background: var(--danger-bg);
-  border-color: var(--danger-border);
-  color: var(--danger-text);
-}
-
-.verdict-medium {
-  background: var(--amber-bg);
-  border-color: var(--amber-border);
-  color: var(--amber-text);
-}
-
-.verdict-low {
-  background: var(--low-bg);
-  border-color: var(--low-border);
-  color: var(--low-text);
-}
-
-.badge {
-  display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 14px;
+}
+
+.decorative-wave-bar {
+  width: 6px;
   border-radius: 999px;
-  border: 2px solid var(--border-strong);
-  font-weight: 700;
-  text-decoration: none;
-  color: var(--text-primary);
-  background: #ffffff;
-}
-
-.indicator-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 14px;
-}
-
-.field input,
-.field textarea,
-.field select {
-  min-height: 52px;
-  padding: 12px 14px;
-  border: 2px solid var(--border-strong);
-  border-radius: 12px;
-  background: #ffffff;
-  color: var(--text-primary);
-}
-
-.voice-meter-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 16px;
-  margin: 12px 0;
-  border: 2px solid var(--primary);
-  border-radius: 14px;
-  background: #ffffff;
-  text-align: center;
+  background-color: #cbd5e1;
 }
 
 .voice-waves {
@@ -278,32 +57,6 @@ a {
 .voice-bar {
   width: 10px;
   border-radius: 999px;
-  background-color: var(--primary);
+  background-color: #1565c0;
   transition: height 80ms linear;
-}
-
-.transcript-box {
-  margin: 14px 0;
-  padding: 14px;
-  border: 2px solid var(--border-strong);
-  border-radius: 14px;
-  background: #ffffff;
-  min-height: 100px;
-}
-
-.app-footer {
-  margin-top: auto;
-  padding-top: 16px;
-  border-top: 1px solid var(--border-soft);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 18px;
-  color: var(--text-muted);
-}
-
-.app-footer a {
-  font-size: 18px;
-  color: var(--primary);
-  font-weight: 700;
 }

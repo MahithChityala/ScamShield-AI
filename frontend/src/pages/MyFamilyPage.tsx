@@ -1,3 +1,19 @@
+import {
+  Alert,
+  Box,
+  Button,
+  Checkbox,
+  Divider,
+  FormControl,
+  FormControlLabel,
+  InputLabel,
+  MenuItem,
+  Paper,
+  Select,
+  Stack,
+  TextField,
+  Typography,
+} from "@mui/material";
 import { Trash2 } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
 import {
@@ -185,179 +201,206 @@ export function MyFamilyPage() {
   };
 
   return (
-    <main className="card">
-      <h2>My Profile &amp; Family</h2>
-      <p>Manage your profile, family contacts, and alert consent.</p>
+    <Stack component="main" spacing={2.5}>
+      <Paper elevation={0} sx={{ p: { xs: 2.5, md: 3.5 }, borderRadius: 4, border: "1px solid #e2e8f0" }}>
+        <Typography variant="h2" gutterBottom>
+          My Profile &amp; Family
+        </Typography>
+        <Typography color="text.secondary" sx={{ mb: 2 }}>
+          Manage your profile, family contacts, and alert consent.
+        </Typography>
 
-      <section className="card" aria-label="User Profile">
-        <h3>Who Is Using ScamShield?</h3>
-        {users.length > 0 && (
-          <>
-            <div className="field">
-              <label htmlFor="active-user-select">Active Profile</label>
-              <select
-                id="active-user-select"
-                value={activeUserId}
-                onChange={(e) => void handleSelectUser(e.target.value)}
-              >
-                {users.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name} {u.phone ? `(${u.phone})` : ""}
-                  </option>
-                ))}
-              </select>
-            </div>
+        <Paper
+          component="section"
+          aria-label="User Profile"
+          variant="outlined"
+          sx={{ p: 2.5, borderRadius: 3, bgcolor: "#f8fbff" }}
+        >
+          <Stack spacing={2}>
+            <Typography variant="h3">Who Is Using ScamShield?</Typography>
 
-            <form onSubmit={handleUpdateProfile}>
-              <div className="field">
-                <label htmlFor="edit-user-name">Edit Name</label>
-                <input
-                  id="edit-user-name"
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="edit-user-phone">Edit Phone</label>
-                <input
-                  id="edit-user-phone"
-                  value={editPhone}
-                  onChange={(e) => setEditPhone(e.target.value)}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="edit-user-lang">Fallback Language (Optional)</label>
-                <input
-                  id="edit-user-lang"
-                  value={editLang}
-                  onChange={(e) => setEditLang(e.target.value)}
-                  placeholder="e.g. te-IN, hi-IN, en-IN"
-                />
-              </div>
-              <button type="submit" className="btn">
-                Save Profile Changes
-              </button>
-            </form>
-          </>
-        )}
+            {users.length > 0 && (
+              <>
+                <FormControl fullWidth sx={{ bgcolor: "#fff" }}>
+                  <InputLabel id="active-user-label">Active Profile</InputLabel>
+                  <Select
+                    labelId="active-user-label"
+                    label="Active Profile"
+                    value={activeUserId}
+                    onChange={(e) => void handleSelectUser(e.target.value)}
+                  >
+                    {users.map((u) => (
+                      <MenuItem key={u.id} value={u.id}>
+                        {u.name} {u.phone ? `(${u.phone})` : ""}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
 
-        <form onSubmit={handleCreateUser}>
-          <h4>Create New Profile</h4>
-          <div className="field">
-            <label htmlFor="user-name">Your Name (New Profile)</label>
-            <input
-              id="user-name"
-              value={userName}
-              onChange={(e) => setUserName(e.target.value)}
-              placeholder="e.g. Lakshmi Devi"
-              required
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="user-phone">Your Phone (Optional)</label>
-            <input
-              id="user-phone"
-              value={userPhone}
-              onChange={(e) => setUserPhone(e.target.value)}
-              placeholder="+919876543210"
-            />
-          </div>
-          <button type="submit" className="btn btn-primary">
-            Create Profile
-          </button>
-        </form>
-      </section>
+                <Stack component="form" spacing={1.5} onSubmit={handleUpdateProfile}>
+                  <TextField
+                    id="edit-user-name"
+                    label="Edit Name"
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    required
+                    sx={{ bgcolor: "#fff" }}
+                  />
+                  <TextField
+                    id="edit-user-phone"
+                    label="Edit Phone"
+                    value={editPhone}
+                    onChange={(e) => setEditPhone(e.target.value)}
+                    sx={{ bgcolor: "#fff" }}
+                  />
+                  <TextField
+                    id="edit-user-lang"
+                    label="Fallback Language (Optional)"
+                    value={editLang}
+                    onChange={(e) => setEditLang(e.target.value)}
+                    placeholder="e.g. te-IN, hi-IN, en-IN"
+                    sx={{ bgcolor: "#fff" }}
+                  />
+                  <Box>
+                    <Button type="submit" variant="outlined">
+                      Save Profile Changes
+                    </Button>
+                  </Box>
+                </Stack>
+              </>
+            )}
 
-      {statusMessage && <p role="status">{statusMessage}</p>}
-      {error && <p role="alert">{error}</p>}
+            <Divider />
 
-      <form onSubmit={handleAddGuardian}>
-        <h3>Add Family Contact</h3>
-        <div className="field">
-          <label htmlFor="guardian-name">Family Member Name</label>
-          <input
+            <Stack component="form" spacing={1.5} onSubmit={handleCreateUser}>
+              <Typography variant="h3">Create New Profile</Typography>
+              <TextField
+                id="user-name"
+                label="Your Name (New Profile)"
+                value={userName}
+                onChange={(e) => setUserName(e.target.value)}
+                placeholder="e.g. Lakshmi Devi"
+                required
+                sx={{ bgcolor: "#fff" }}
+              />
+              <TextField
+                id="user-phone"
+                label="Your Phone (Optional)"
+                value={userPhone}
+                onChange={(e) => setUserPhone(e.target.value)}
+                placeholder="+919876543210"
+                sx={{ bgcolor: "#fff" }}
+              />
+              <Box>
+                <Button type="submit" variant="contained">
+                  Create Profile
+                </Button>
+              </Box>
+            </Stack>
+          </Stack>
+        </Paper>
+      </Paper>
+
+      {statusMessage && <Alert severity="success">{statusMessage}</Alert>}
+      {error && <Alert severity="error">{error}</Alert>}
+
+      <Paper elevation={0} sx={{ p: { xs: 2.5, md: 3.5 }, borderRadius: 4, border: "1px solid #e2e8f0" }}>
+        <Stack component="form" spacing={2} onSubmit={handleAddGuardian}>
+          <Typography variant="h3">Add Family Contact</Typography>
+          <TextField
             id="guardian-name"
+            label="Family Member Name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
           />
-        </div>
-        <div className="field">
-          <label htmlFor="guardian-phone">WhatsApp Number</label>
-          <input
+          <TextField
             id="guardian-phone"
+            label="WhatsApp Number"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="+919876543210"
             required
           />
-        </div>
-        <div className="field">
-          <label htmlFor="guardian-rel">Relationship</label>
-          <input
+          <TextField
             id="guardian-rel"
+            label="Relationship"
             value={relationship}
             onChange={(e) => setRelationship(e.target.value)}
             placeholder="Son / Daughter"
           />
-        </div>
-        <label className="field">
-          <span>
-            <input
-              type="checkbox"
-              checked={consent}
-              onChange={(e) => setConsent(e.target.checked)}
-            />{" "}
-            Allow alerts when I say yes
-          </span>
-        </label>
-        <button type="submit" className="btn btn-primary">
-          Save Family Member
-        </button>
-      </form>
+          <FormControlLabel
+            control={<Checkbox checked={consent} onChange={(e) => setConsent(e.target.checked)} />}
+            label="Allow alerts when I say yes"
+          />
+          <Box>
+            <Button type="submit" variant="contained">
+              Save Family Member
+            </Button>
+          </Box>
+        </Stack>
 
-      <hr />
-      <h3>Saved Family Contacts</h3>
-      {guardians.map((g) => (
-        <div key={g.id} className="card">
-          <p>
-            <strong>{g.name}</strong> ({g.relationship_label ?? "Family"}) — {g.phone}
-          </p>
-          <div className="nav-bar">
-            <button type="button" className="btn" onClick={() => void handleToggleConsent(g)}>
-              {g.consent ? "Consent: ON (Tap to Disable)" : "Consent: OFF (Tap to Enable)"}
-            </button>
-            <button
-              type="button"
-              className="btn btn-danger"
-              aria-label={`Remove ${g.name}`}
-              onClick={() => void handleDeleteGuardian(g.id)}
-            >
-              <Trash2 size={20} aria-hidden="true" />
-              Remove
-            </button>
-          </div>
-        </div>
-      ))}
+        <Divider sx={{ my: 3 }} />
 
-      <section aria-label="Sent Alert History">
-        <h3>Sent Family Alerts</h3>
-        {alerts.length === 0 ? (
-          <p>No family alerts sent for this profile yet.</p>
-        ) : (
-          alerts.map((alert) => (
-            <div key={alert.id} className="card">
-              <p>{alert.message}</p>
-              {alert.wa_link && (
-                <a className="btn" href={alert.wa_link} target="_blank" rel="noreferrer">
-                  Open WhatsApp Link
-                </a>
-              )}
-            </div>
-          ))
-        )}
-      </section>
-    </main>
+        <Typography variant="h3" gutterBottom>
+          Saved Family Contacts
+        </Typography>
+        <Stack spacing={1.5}>
+          {guardians.map((g) => (
+            <Paper key={g.id} variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
+              <Typography sx={{ mb: 1.5 }}>
+                <strong>{g.name}</strong> ({g.relationship_label ?? "Family"}) — {g.phone}
+              </Typography>
+              <Stack direction="row" spacing={1.5} useFlexGap sx={{ flexWrap: "wrap" }}>
+                <Button variant="outlined" onClick={() => void handleToggleConsent(g)}>
+                  {g.consent ? "Consent: ON (Tap to Disable)" : "Consent: OFF (Tap to Enable)"}
+                </Button>
+                <Button
+                  variant="contained"
+                  color="error"
+                  aria-label={`Remove ${g.name}`}
+                  startIcon={<Trash2 size={20} aria-hidden="true" />}
+                  onClick={() => void handleDeleteGuardian(g.id)}
+                >
+                  Remove
+                </Button>
+              </Stack>
+            </Paper>
+          ))}
+        </Stack>
+
+        <Divider sx={{ my: 3 }} />
+
+        <Box component="section" aria-label="Sent Alert History">
+          <Typography variant="h3" gutterBottom>
+            Sent Family Alerts
+          </Typography>
+          {alerts.length === 0 ? (
+            <Typography color="text.secondary">
+              No family alerts sent for this profile yet.
+            </Typography>
+          ) : (
+            <Stack spacing={1.5}>
+              {alerts.map((alert) => (
+                <Paper key={alert.id} variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
+                  <Typography sx={{ mb: 1 }}>{alert.message}</Typography>
+                  {alert.wa_link && (
+                    <Button
+                      variant="outlined"
+                      component="a"
+                      href={alert.wa_link}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Open WhatsApp Link
+                    </Button>
+                  )}
+                </Paper>
+              ))}
+            </Stack>
+          )}
+        </Box>
+      </Paper>
+    </Stack>
   );
 }
