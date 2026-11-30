@@ -39,7 +39,7 @@ This file tracks all features, bug fixes, and implementation phases for **ScamSh
 
 ---
 
-- [ ] **Track: Track 8 — Senior UI Redesign & PWA Polish**
+- [~] **Track: Track 8 — Senior UI Redesign & PWA Polish**
   *Link: [./tracks/track8_ui_redesign_pwa_20261130/index.md](./tracks/track8_ui_redesign_pwa_20261130/index.md)*
 
 ---
