@@ -44,5 +44,5 @@ This file tracks all features, bug fixes, and implementation phases for **ScamSh
 
 ---
 
-- [ ] **Track: Track 9 — Pilot Telemetry Wiring, Live Tool DB Integration & Deployment**
+- [~] **Track: Track 9 — Pilot Telemetry Wiring, Live Tool DB Integration & Deployment**
   *Link: [./tracks/track9_pilot_telemetry_deploy_20261130/index.md](./tracks/track9_pilot_telemetry_deploy_20261130/index.md)*
