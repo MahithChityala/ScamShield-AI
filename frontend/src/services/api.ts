@@ -250,3 +250,18 @@ export async function fetchPilotMetrics(): Promise<PilotMetrics> {
   }
   return res.json();
 }
+
+export async function recordPilotLog(payload: {
+  user_id?: string | null;
+  report_id?: string | null;
+  verdict_latency_ms: number;
+  action_taken?: string | null;
+  alert_opened_seconds?: number | null;
+  detected_language?: string | null;
+}): Promise<void> {
+  await fetch(`${API_BASE}/api/v1/pilot/logs`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  }).catch(() => {});
+}

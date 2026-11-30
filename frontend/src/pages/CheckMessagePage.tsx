@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { analyzeSubmission, getActiveUserId } from "../services/api";
+import { analyzeSubmission, getActiveUserId, recordPilotLog } from "../services/api";
 
 export function CheckMessagePage() {
   const navigate = useNavigate();
@@ -18,6 +18,7 @@ export function CheckMessagePage() {
 
     setSubmitting(true);
     setError("");
+    const startedAt = Date.now();
     try {
       const formData = new FormData();
       if (text.trim()) {
@@ -32,6 +33,12 @@ export function CheckMessagePage() {
         formData.append("user_id", activeUserId);
       }
       const verdict = await analyzeSubmission(formData);
+      void recordPilotLog({
+        user_id: activeUserId !== "demo-senior-1" ? activeUserId : null,
+        report_id: verdict.report_id,
+        verdict_latency_ms: Date.now() - startedAt,
+        detected_language: verdict.detected_language,
+      });
       navigate("/verdict", { state: { verdict } });
     } catch {
       setError("Could not check this message right now. Please try again.");

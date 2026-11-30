@@ -6,6 +6,7 @@ import {
   fetchGuardians,
   getActiveUserId,
   GuardianRecord,
+  recordPilotLog,
   sendGuardianAlert,
 } from "../services/api";
 
@@ -22,6 +23,7 @@ export function VerdictPage() {
   const [alertStatus, setAlertStatus] = useState<string>("");
   const [outcomeMessage, setOutcomeMessage] = useState<string>("");
   const [waLink, setWaLink] = useState<string | null>(null);
+  const [mountedAt] = useState<number>(() => Date.now());
 
   const summaryText = verdict
     ? verdict.risk_level === "LOW" &&
@@ -144,7 +146,17 @@ export function VerdictPage() {
         <button
           type="button"
           className="btn"
-          onClick={() => setOutcomeMessage("Great — you hung up safely.")}
+          onClick={() => {
+            setOutcomeMessage("Great — you hung up safely.");
+            const activeId = getActiveUserId();
+            void recordPilotLog({
+              user_id: activeId !== "demo-senior-1" ? activeId : null,
+              report_id: verdict.report_id,
+              verdict_latency_ms: 0,
+              action_taken: "hung_up",
+              detected_language: verdict.detected_language,
+            });
+          }}
         >
           <CheckCircle2 size={20} aria-hidden="true" />
           I Hung Up
@@ -152,7 +164,17 @@ export function VerdictPage() {
         <button
           type="button"
           className="btn"
-          onClick={() => setOutcomeMessage("Great — you refused payment and protected your money.")}
+          onClick={() => {
+            setOutcomeMessage("Great — you refused payment and protected your money.");
+            const activeId = getActiveUserId();
+            void recordPilotLog({
+              user_id: activeId !== "demo-senior-1" ? activeId : null,
+              report_id: verdict.report_id,
+              verdict_latency_ms: 0,
+              action_taken: "refused_payment",
+              detected_language: verdict.detected_language,
+            });
+          }}
         >
           <CheckCircle2 size={20} aria-hidden="true" />
           I Refused Payment
@@ -189,7 +211,22 @@ export function VerdictPage() {
 
       {alertStatus && <p role="status">{alertStatus}</p>}
       {waLink && (
-        <a className="btn btn-primary" href={waLink} target="_blank" rel="noreferrer">
+        <a
+          className="btn btn-primary"
+          href={waLink}
+          target="_blank"
+          rel="noreferrer"
+          onClick={() => {
+            const activeId = getActiveUserId();
+            void recordPilotLog({
+              user_id: activeId !== "demo-senior-1" ? activeId : null,
+              report_id: verdict.report_id,
+              verdict_latency_ms: 0,
+              alert_opened_seconds: Math.max(1, Math.round((Date.now() - mountedAt) / 1000)),
+              detected_language: verdict.detected_language,
+            });
+          }}
+        >
           Open WhatsApp Alert
         </a>
       )}

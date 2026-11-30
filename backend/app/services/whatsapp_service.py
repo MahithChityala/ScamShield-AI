@@ -17,3 +17,18 @@ def dispatch_whatsapp_alert(phone: str, message: str) -> dict[str, str]:
         "channel": "whatsapp",
         "wa_link": build_whatsapp_link(phone, message),
     }
+
+
+def build_telegram_bot_payload(
+    chat_id: str,
+    message: str,
+    bot_token: str | None = None,
+) -> dict[str, str] | None:
+    """Optional Telegram alert helper; returns None when bot_token is not configured."""
+    if not bot_token:
+        return None
+    return {
+        "url": f"https://api.telegram.org/bot{bot_token}/sendMessage",
+        "chat_id": chat_id,
+        "text": message,
+    }

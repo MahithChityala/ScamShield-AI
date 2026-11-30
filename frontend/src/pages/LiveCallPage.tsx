@@ -7,6 +7,7 @@ import {
   analyzeSubmission,
   fetchLiveToken,
   getActiveUserId,
+  recordPilotLog,
   runLiveTool,
 } from "../services/api";
 import { GeminiLiveSession, TranscriptEntry } from "../services/geminiLiveClient";
@@ -33,6 +34,7 @@ export function LiveCallPage() {
   const [micLevel, setMicLevel] = useState<number>(0);
   const [chunksSent, setChunksSent] = useState<number>(0);
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([]);
+  const [liveWaLink, setLiveWaLink] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState<boolean>(false);
   const sessionRef = useRef<GeminiLiveSession | null>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
@@ -127,7 +129,18 @@ export function LiveCallPage() {
           }
           playback?.enqueue(pcm24k);
         },
-        onToolCall: (name, args) => runLiveTool(name, args),
+        onToolCall: async (name, args) => {
+          const activeUserId = getActiveUserId();
+          const enrichedArgs =
+            name === "send_guardian_alert" && activeUserId !== "demo-senior-1"
+              ? { ...args, user_id: activeUserId }
+              : args;
+          const result = await runLiveTool(name, enrichedArgs);
+          if (name === "send_guardian_alert" && result.sent === true && typeof result.wa_link === "string") {
+            setLiveWaLink(result.wa_link);
+          }
+          return result;
+        },
         onClose: (code, reason) => {
           if (!isStale() && code !== 1000) {
             setStatusDetail(reason || `Connection closed (code ${code})`);
@@ -199,6 +212,7 @@ export function LiveCallPage() {
 
     if (fullTranscript) {
       setAnalyzing(true);
+      const startedAt = Date.now();
       try {
         const formData = new FormData();
         formData.append("text", fullTranscript);
@@ -208,6 +222,12 @@ export function LiveCallPage() {
           formData.append("user_id", activeUserId);
         }
         const verdict = await analyzeSubmission(formData);
+        void recordPilotLog({
+          user_id: activeUserId !== "demo-senior-1" ? activeUserId : null,
+          report_id: verdict.report_id,
+          verdict_latency_ms: Date.now() - startedAt,
+          detected_language: verdict.detected_language,
+        });
         navigate("/verdict", { state: { verdict } });
         return;
       } catch {
@@ -305,6 +325,12 @@ export function LiveCallPage() {
           ))
         )}
       </div>
+
+      {liveWaLink && (
+        <a className="btn btn-primary" href={liveWaLink} target="_blank" rel="noreferrer">
+          Open WhatsApp Alert
+        </a>
+      )}
 
       <button
         type="button"
