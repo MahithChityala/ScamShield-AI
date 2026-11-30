@@ -34,7 +34,7 @@ This file tracks all features, bug fixes, and implementation phases for **ScamSh
 
 ---
 
-- [ ] **Track: Track 7 — User Profile, Per-User History & Guardian Management**
+- [~] **Track: Track 7 — User Profile, Per-User History & Guardian Management**
   *Link: [./tracks/track7_user_profile_history_20261130/index.md](./tracks/track7_user_profile_history_20261130/index.md)*
 
 ---
