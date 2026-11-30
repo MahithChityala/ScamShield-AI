@@ -41,6 +41,7 @@ export function MyFamilyPage() {
 
   const [userName, setUserName] = useState("");
   const [userPhone, setUserPhone] = useState("");
+  const [showCreateForm, setShowCreateForm] = useState<boolean>(false);
 
   const [guardians, setGuardians] = useState<GuardianRecord[]>([]);
   const [alerts, setAlerts] = useState<AlertRecord[]>([]);
@@ -146,6 +147,7 @@ export function MyFamilyPage() {
       setAlerts([]);
       setUserName("");
       setUserPhone("");
+      setShowCreateForm(false);
       setStatusMessage(`Switched to new profile: ${created.name}`);
     } catch {
       setError("Could not create user profile right now.");
@@ -272,31 +274,44 @@ export function MyFamilyPage() {
 
             <Divider />
 
-            <Stack component="form" spacing={1.5} onSubmit={handleCreateUser}>
-              <Typography variant="h3">Create New Profile</Typography>
-              <TextField
-                id="user-name"
-                label="Your Name (New Profile)"
-                value={userName}
-                onChange={(e) => setUserName(e.target.value)}
-                placeholder="e.g. Lakshmi Devi"
-                required
-                sx={{ bgcolor: "#fff" }}
-              />
-              <TextField
-                id="user-phone"
-                label="Your Phone (Optional)"
-                value={userPhone}
-                onChange={(e) => setUserPhone(e.target.value)}
-                placeholder="+919876543210"
-                sx={{ bgcolor: "#fff" }}
-              />
+            {users.length > 0 && !showCreateForm ? (
               <Box>
-                <Button type="submit" variant="contained">
-                  Create Profile
+                <Button variant="outlined" onClick={() => setShowCreateForm(true)}>
+                  + Add Another Profile
                 </Button>
               </Box>
-            </Stack>
+            ) : (
+              <Stack component="form" spacing={1.5} onSubmit={handleCreateUser}>
+                <Typography variant="h3">Create New Profile</Typography>
+                <TextField
+                  id="user-name"
+                  label="Your Name (New Profile)"
+                  value={userName}
+                  onChange={(e) => setUserName(e.target.value)}
+                  placeholder="e.g. Lakshmi Devi"
+                  required
+                  sx={{ bgcolor: "#fff" }}
+                />
+                <TextField
+                  id="user-phone"
+                  label="Your Phone (Optional)"
+                  value={userPhone}
+                  onChange={(e) => setUserPhone(e.target.value)}
+                  placeholder="+919876543210"
+                  sx={{ bgcolor: "#fff" }}
+                />
+                <Stack direction="row" spacing={1.5}>
+                  <Button type="submit" variant="contained">
+                    Create Profile
+                  </Button>
+                  {users.length > 0 && (
+                    <Button variant="outlined" onClick={() => setShowCreateForm(false)}>
+                      Cancel
+                    </Button>
+                  )}
+                </Stack>
+              </Stack>
+            )}
           </Stack>
         </Paper>
       </Paper>
