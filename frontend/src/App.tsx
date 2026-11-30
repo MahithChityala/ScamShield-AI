@@ -268,6 +268,10 @@ export function AppRoutes() {
                 <Typography variant="h2" sx={{ fontSize: "1.05rem", fontWeight: 700 }}>
                   Message &amp; Link Safety Check
                 </Typography>
+              ) : location.pathname === "/profile" || location.pathname === "/family" ? (
+                <Typography variant="h2" sx={{ fontSize: "1.05rem", fontWeight: 700 }}>
+                  Family Guardian &amp; Consent
+                </Typography>
               ) : (
                 <Typography
                   variant="h2"
