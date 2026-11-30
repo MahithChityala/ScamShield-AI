@@ -14,7 +14,7 @@ import {
   ThemeProvider,
   Typography,
 } from "@mui/material";
-import { AudioLines, BarChart2, History, Home, Menu, MessageSquareWarning, PhoneCall, Shield, Users, Volume2 } from "lucide-react";
+import { AudioLines, BarChart2, History, Home, Menu, MessageSquareWarning, PhoneCall, Shield, ShieldAlert, Users, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { CheckMessagePage } from "./pages/CheckMessagePage";
@@ -255,6 +255,13 @@ export function AppRoutes() {
                   <AudioLines size={22} color="#1d4ed8" aria-hidden="true" />
                   <Typography variant="h2" sx={{ fontSize: "1.2rem", fontWeight: 700 }}>
                     Live Voice Session
+                  </Typography>
+                </Stack>
+              ) : location.pathname === "/verdict" ? (
+                <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                  <ShieldAlert size={22} color="#c62828" aria-hidden="true" />
+                  <Typography variant="h2" sx={{ fontSize: "1.2rem", fontWeight: 700 }}>
+                    Safety Verdict
                   </Typography>
                 </Stack>
               ) : (
