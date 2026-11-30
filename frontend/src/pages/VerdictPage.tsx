@@ -103,21 +103,21 @@ export function VerdictPage() {
   const bannerConfig =
     verdict.risk_level === "HIGH"
       ? {
-          bg: "#c62828",
-          title: "This is a scam",
-          icon: <XCircle size={28} color="#ffffff" aria-hidden="true" />,
-        }
+        bg: "#c62828",
+        title: "This is a scam",
+        icon: <XCircle size={28} color="#ffffff" aria-hidden="true" />,
+      }
       : verdict.risk_level === "MEDIUM"
         ? {
-            bg: "#d97706",
-            title: "Be careful — possible scam",
-            icon: <AlertTriangle size={28} color="#ffffff" aria-hidden="true" />,
-          }
+          bg: "#d97706",
+          title: "Be careful — possible scam",
+          icon: <AlertTriangle size={28} color="#ffffff" aria-hidden="true" />,
+        }
         : {
-            bg: "#0f766e",
-            title: "Verdict: LOW",
-            icon: <Shield size={28} color="#ffffff" aria-hidden="true" />,
-          };
+          bg: "#0f766e",
+          title: "Verdict: LOW",
+          icon: <Shield size={28} color="#ffffff" aria-hidden="true" />,
+        };
 
   const handleAlertFamily = async () => {
     const activeUserId = getActiveUserId();
@@ -154,7 +154,7 @@ export function VerdictPage() {
         elevation={0}
         sx={{
           p: { xs: 2.5, md: 3 },
-          borderRadius: 4,
+          borderRadius: "16px",
           bgcolor: bannerConfig.bg,
           color: "#ffffff",
           display: "flex",
@@ -198,7 +198,7 @@ export function VerdictPage() {
         elevation={0}
         sx={{
           p: { xs: 2.5, md: 3 },
-          borderRadius: 4,
+          borderRadius: "16px",
           bgcolor: "#ffffff",
           border: "1px solid #e2e8f0",
         }}
@@ -257,52 +257,74 @@ export function VerdictPage() {
             display: "grid",
             gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" },
             gap: 2,
+            alignItems: "stretch",
           }}
         >
           <Paper
             elevation={0}
-            sx={{ p: 2.5, borderRadius: 4, bgcolor: "#ffffff", border: "1px solid #e2e8f0" }}
+            sx={{
+              p: 2.5,
+              borderRadius: "16px",
+              bgcolor: "#ffffff",
+              border: "1px solid #e2e8f0",
+              height: "100%",
+              display: "flex",
+              flexDirection: "column",
+            }}
           >
             <Stack spacing={1}>
               <PhoneOff size={22} color="#c62828" aria-hidden="true" />
               <Typography sx={{ fontWeight: 700, color: "#c62828", fontSize: "1.05rem" }}>
                 1. Hang up now
               </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {verdict.advice_steps[0] ||
-                  "Cut the phone or video call right away. Do not stay on the line."}
+              <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.5 }}>
+                Cut the phone or video call right away. Do not stay on the line.
               </Typography>
             </Stack>
           </Paper>
 
           <Paper
             elevation={0}
-            sx={{ p: 2.5, borderRadius: 4, bgcolor: "#ffffff", border: "1px solid #e2e8f0" }}
+            sx={{
+              p: 2.5,
+              borderRadius: "16px",
+              bgcolor: "#ffffff",
+              border: "1px solid #e2e8f0",
+              height: "100%",
+              display: "flex",
+              flexDirection: "column",
+            }}
           >
             <Stack spacing={1}>
               <Ban size={22} color="#b45309" aria-hidden="true" />
               <Typography sx={{ fontWeight: 700, color: "#b45309", fontSize: "1.05rem" }}>
                 2. Send no money
               </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {verdict.advice_steps[1] ||
-                  "Send no money and share no OTP or bank details with anyone."}
+              <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.5 }}>
+                Send no money and share no OTP or bank details with anyone.
               </Typography>
             </Stack>
           </Paper>
 
           <Paper
             elevation={0}
-            sx={{ p: 2.5, borderRadius: 4, bgcolor: "#ffffff", border: "1px solid #e2e8f0" }}
+            sx={{
+              p: 2.5,
+              borderRadius: "16px",
+              bgcolor: "#ffffff",
+              border: "1px solid #e2e8f0",
+              height: "100%",
+              display: "flex",
+              flexDirection: "column",
+            }}
           >
             <Stack spacing={1}>
               <Headphones size={22} color="#0044a9" aria-hidden="true" />
               <Typography sx={{ fontWeight: 700, color: "#0044a9", fontSize: "1.05rem" }}>
                 3. Call 1930
               </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {verdict.advice_steps[2] ||
-                  "Report this call to the national cybercrime helpline or tell your family."}
+              <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.5 }}>
+                Report this call to the national cybercrime helpline or tell your family.
               </Typography>
             </Stack>
           </Paper>
@@ -343,7 +365,7 @@ export function VerdictPage() {
           sx={{
             bgcolor: "#c62828",
             color: "#ffffff",
-            borderRadius: 3,
+            borderRadius: "12px",
             py: 1.5,
             fontWeight: 700,
             "&:hover": { bgcolor: "#b71c1c" },
@@ -360,7 +382,7 @@ export function VerdictPage() {
           sx={{
             bgcolor: "#0044a9",
             color: "#ffffff",
-            borderRadius: 3,
+            borderRadius: "12px",
             py: 1.5,
             fontWeight: 700,
             "&:hover": { bgcolor: "#003585" },
@@ -376,7 +398,7 @@ export function VerdictPage() {
           sx={{
             bgcolor: "#ffffff",
             borderColor: "#cbd5e1",
-            borderRadius: 3,
+            borderRadius: "12px",
             py: 1.5,
             fontWeight: 700,
           }}
@@ -391,7 +413,7 @@ export function VerdictPage() {
           sx={{
             bgcolor: "#ffffff",
             borderColor: "#cbd5e1",
-            borderRadius: 3,
+            borderRadius: "12px",
             py: 1.5,
             fontWeight: 700,
           }}
