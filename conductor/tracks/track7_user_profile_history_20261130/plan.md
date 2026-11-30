@@ -9,9 +9,15 @@
   - [x] Update `controllers/analyze_controller.py` (`GET /api/v1/reports`)
 - [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
 
+## Phase: Review Fixes
+- [x] Task: Apply review suggestions eff7afd
+
 ## Phase 2: Frontend `/profile`, Guardian Delete/Alerts, and User-Scoped History
 - [x] Task: Write failing tests for `/profile`, guardian deletion, alert history, and user-filtered `/history`
   - [x] Test profile edit, guardian delete, and `user_id` passed in `LiveCallPage` / `CheckMessagePage`
 - [x] Task: Implement `/profile` page, header profile badge, guardian delete + alert history, and scoped `/history`
   - [x] Update `services/api.ts`, `pages/MyFamilyPage.tsx` / `ProfilePage.tsx`, `LiveCallPage.tsx`, `CheckMessagePage.tsx`, `HistoryPage.tsx`
 - [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
+
+## Phase: Review Fixes
+- [x] Task: Apply review suggestions eff7afd
