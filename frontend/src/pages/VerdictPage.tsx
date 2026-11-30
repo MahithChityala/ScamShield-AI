@@ -1,5 +1,5 @@
-import { ShieldAlert } from "lucide-react";
-import { useState } from "react";
+import { ShieldAlert, Volume2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AnalysisVerdict, fetchGuardians, sendGuardianAlert } from "../services/api";
 
@@ -14,6 +14,31 @@ export function VerdictPage() {
 
   const [alertStatus, setAlertStatus] = useState<string>("");
   const [waLink, setWaLink] = useState<string | null>(null);
+
+  const summaryText = verdict
+    ? verdict.risk_level === "LOW" &&
+      !verdict.spoken_summary.toLowerCase().includes("no warning signs found, but i cannot be sure")
+      ? LOW_UNCERTAINTY
+      : verdict.spoken_summary
+    : "";
+
+  const speakVerdict = () => {
+    if (!verdict || typeof window === "undefined" || !("speechSynthesis" in window)) {
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const textToSpeak = `${summaryText} ${verdict.advice_steps.join(". ")}`;
+    window.speechSynthesis.speak(new SpeechSynthesisUtterance(textToSpeak));
+  };
+
+  useEffect(() => {
+    speakVerdict();
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [verdict?.report_id, summaryText]);
 
   if (!verdict) {
     return (
@@ -33,12 +58,6 @@ export function VerdictPage() {
       : verdict.risk_level === "MEDIUM"
         ? "card verdict-medium"
         : "card verdict-low";
-
-  const summaryText =
-    verdict.risk_level === "LOW" &&
-    !verdict.spoken_summary.toLowerCase().includes("no warning signs found, but i cannot be sure")
-      ? LOW_UNCERTAINTY
-      : verdict.spoken_summary;
 
   const handleAlertFamily = async () => {
     try {
@@ -70,6 +89,11 @@ export function VerdictPage() {
       </div>
 
       <p>{summaryText}</p>
+
+      <button type="button" className="btn" onClick={speakVerdict}>
+        <Volume2 size={22} aria-hidden="true" />
+        Read Verdict Aloud
+      </button>
 
       <h3>3 Safety Steps</h3>
       <ol>

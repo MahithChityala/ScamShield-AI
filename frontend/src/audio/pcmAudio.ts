@@ -35,6 +35,7 @@ export function float32ToPcm16Chunker(
  */
 export class PcmPlaybackQueue {
   private nextStartTime = 0;
+  private activeSources: AudioBufferSourceNode[] = [];
 
   constructor(
     private readonly audioContext: AudioContext,
@@ -56,6 +57,7 @@ export class PcmPlaybackQueue {
     const source = this.audioContext.createBufferSource();
     source.buffer = audioBuffer;
     source.connect(this.audioContext.destination);
+    this.activeSources.push(source);
 
     const startAt = Math.max(this.audioContext.currentTime, this.nextStartTime);
     source.start(startAt);
@@ -64,6 +66,14 @@ export class PcmPlaybackQueue {
 
   reset(): void {
     this.nextStartTime = 0;
+    for (const source of this.activeSources) {
+      try {
+        source.stop?.();
+      } catch {
+        // Ignore already-stopped nodes
+      }
+    }
+    this.activeSources = [];
   }
 }
 
