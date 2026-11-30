@@ -1,5 +1,5 @@
 import { Alert, Box, Button, Chip, Paper, Stack, Typography } from "@mui/material";
-import { AudioLines, Ear, Languages, Mic, PhoneOff, RefreshCw, RotateCcw, Users, Volume2 } from "lucide-react";
+import { Ear, Languages, Mic, PhoneOff, RefreshCw, RotateCcw, Users, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PcmPlaybackQueue } from "../audio/pcmAudio";
@@ -329,13 +329,6 @@ export function LiveCallPage({ activeUserName }: LiveCallPageProps) {
 
   return (
     <Stack component="main" spacing={2.5}>
-      <Stack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
-        <AudioLines size={24} color="#1d4ed8" aria-hidden="true" />
-        <Typography variant="h2" sx={{ fontWeight: 700 }}>
-          Live Voice Session
-        </Typography>
-      </Stack>
-
       {status === "profile_required" && (
         <Alert severity="warning" sx={{ borderRadius: 3 }}>
           <Typography>
@@ -383,8 +376,8 @@ export function LiveCallPage({ activeUserName }: LiveCallPageProps) {
                 status === "connecting"
                   ? "Connecting..."
                   : isAiSpeaking
-                  ? "Speaking (Green)"
-                  : "Listening (Blue)"
+                    ? "Speaking (Green)"
+                    : "Listening (Blue)"
               }
               sx={{
                 fontWeight: 700,
@@ -413,9 +406,8 @@ export function LiveCallPage({ activeUserName }: LiveCallPageProps) {
                 alignItems: "center",
                 justifyContent: "center",
                 gap: 0.75,
-                boxShadow: `0 0 0 ${Math.min(18, Math.round(micLevel / 6))}px ${
-                  isAiSpeaking ? "rgba(22, 163, 74, 0.16)" : "rgba(0, 68, 169, 0.14)"
-                }`,
+                boxShadow: `0 0 0 ${Math.min(18, Math.round(micLevel / 6))}px ${isAiSpeaking ? "rgba(22, 163, 74, 0.16)" : "rgba(0, 68, 169, 0.14)"
+                  }`,
                 transition: "background-color 0.25s ease, box-shadow 0.15s ease",
               }}
             >
@@ -428,8 +420,8 @@ export function LiveCallPage({ activeUserName }: LiveCallPageProps) {
                 {status === "connecting"
                   ? "Connecting..."
                   : isAiSpeaking
-                  ? "Speaking..."
-                  : "Listening..."}
+                    ? "Speaking..."
+                    : "Listening..."}
               </Typography>
             </Box>
 

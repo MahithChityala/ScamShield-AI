@@ -14,7 +14,7 @@ import {
   ThemeProvider,
   Typography,
 } from "@mui/material";
-import { History, Home, Menu, MessageSquareWarning, PhoneCall, ShieldCheck, Users } from "lucide-react";
+import { AudioLines, BarChart2, History, Home, Menu, MessageSquareWarning, PhoneCall, Shield, Users, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { CheckMessagePage } from "./pages/CheckMessagePage";
@@ -33,7 +33,7 @@ const NAV_ITEMS = [
   { to: "/", label: "Home", icon: Home, end: true },
   { to: "/check", label: "Check a Message", icon: MessageSquareWarning, end: false },
   { to: "/profile", label: "My Profile & Family", icon: Users, end: false },
-  { to: "/history", label: "History", icon: History, end: false },
+  { to: "/history", label: "Recent Checks", icon: History, end: false },
 ];
 
 export function AppRoutes() {
@@ -91,23 +91,24 @@ export function AppRoutes() {
       <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", px: 1, py: 1 }}>
         <Box
           sx={{
-            width: 46,
-            height: 46,
-            borderRadius: 3,
-            bgcolor: "primary.main",
+            width: 44,
+            height: 44,
+            borderRadius: "50%",
+            bgcolor: "#0044a9",
             color: "#fff",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
+            flexShrink: 0,
           }}
         >
-          <ShieldCheck size={28} aria-hidden="true" />
+          <Shield size={24} fill="#ffffff" aria-hidden="true" />
         </Box>
         <Box>
           <Typography variant="h3" sx={{ fontWeight: 800, lineHeight: 1.2 }}>
             ScamShield <Box component="span" sx={{ color: "primary.main" }}>AI</Box>
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.25 }}>
             Speak. Stay Protected.
           </Typography>
         </Box>
@@ -165,7 +166,7 @@ export function AppRoutes() {
           Need Help?
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          Call our support
+          Call cybercrime support
         </Typography>
         <Box
           component="a"
@@ -225,6 +226,7 @@ export function AppRoutes() {
             display: "flex",
             flexDirection: "column",
             minWidth: 0,
+            background: "linear-gradient(135deg, #f3f6fc 0%, #eef2fb 55%, #f5f0fc 100%)",
             p: { xs: 2, md: 3 },
             gap: 2.5,
           }}
@@ -236,9 +238,11 @@ export function AppRoutes() {
               alignItems: "center",
               justifyContent: "space-between",
               gap: 1.5,
+              pb: 2,
+              borderBottom: "1px solid rgba(203, 213, 225, 0.7)",
             }}
           >
-            <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+            <Stack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
               <IconButton
                 aria-label="Open menu"
                 onClick={() => setMobileOpen(true)}
@@ -246,20 +250,63 @@ export function AppRoutes() {
               >
                 <Menu size={26} />
               </IconButton>
-              <Typography
-                variant="h2"
-                sx={{ display: { md: "none" }, fontSize: "1.35rem", fontWeight: 800 }}
-              >
-                ScamShield AI
-              </Typography>
+              {location.pathname === "/live" ? (
+                <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                  <AudioLines size={22} color="#1d4ed8" aria-hidden="true" />
+                  <Typography variant="h2" sx={{ fontSize: "1.2rem", fontWeight: 700 }}>
+                    Live Voice Session
+                  </Typography>
+                </Stack>
+              ) : (
+                <Typography
+                  variant="h2"
+                  sx={{ display: { md: "none" }, fontSize: "1.35rem", fontWeight: 800 }}
+                >
+                  ScamShield AI
+                </Typography>
+              )}
             </Stack>
 
-            <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
+            <Stack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
               <Chip
+                clickable
+                icon={<Volume2 size={16} aria-hidden="true" />}
+                label="Help"
+                onClick={() => {
+                  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+                    window.speechSynthesis.cancel();
+                    window.speechSynthesis.speak(
+                      new SpeechSynthesisUtterance(
+                        "Hang up if unsure. Send no money or OTP. Call 1930 for cybercrime support."
+                      )
+                    );
+                  }
+                }}
+                sx={{
+                  fontWeight: 700,
+                  bgcolor: "#e0e7ff",
+                  color: "#1e40af",
+                  "& .MuiChip-icon": { color: "#1e40af" },
+                }}
+              />
+              <Chip
+                icon={
+                  <Box
+                    sx={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: "50%",
+                      bgcolor: isOnline ? "#16a34a" : "#d97706",
+                      ml: 0.75,
+                    }}
+                  />
+                }
                 label={isOnline ? "Online" : "Offline"}
-                color={isOnline ? "success" : "warning"}
-                variant="outlined"
-                sx={{ fontWeight: 700, bgcolor: "#ffffff" }}
+                sx={{
+                  fontWeight: 700,
+                  bgcolor: isOnline ? "#dcfce7" : "#fef3c7",
+                  color: isOnline ? "#15803d" : "#b45309",
+                }}
               />
               <Chip
                 component={NavLink}
@@ -267,12 +314,16 @@ export function AppRoutes() {
                 clickable
                 aria-label="Active profile"
                 avatar={
-                  <Avatar sx={{ bgcolor: "primary.main", color: "#fff" }}>
+                  <Avatar sx={{ bgcolor: "#0044a9", color: "#fff" }}>
                     {activeUserName.charAt(0).toUpperCase()}
                   </Avatar>
                 }
                 label={activeUserName}
-                sx={{ fontWeight: 700, bgcolor: "#ffffff", border: "1px solid #cbd5e1" }}
+                sx={{
+                  fontWeight: 700,
+                  bgcolor: "#e0e7ff",
+                  border: "1px solid #cbd5e1",
+                }}
               />
             </Stack>
           </Box>
@@ -308,8 +359,16 @@ export function AppRoutes() {
             </Typography>
             <NavLink
               to="/pilot"
-              style={{ color: "#1565c0", fontWeight: 700, textDecoration: "none" }}
+              style={{
+                color: "#1565c0",
+                fontWeight: 700,
+                textDecoration: "none",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
             >
+              <BarChart2 size={16} aria-hidden="true" />
               Pilot Dashboard
             </NavLink>
           </Box>
