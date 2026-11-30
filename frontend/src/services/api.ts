@@ -102,6 +102,21 @@ export async function createUser(payload: {
   return res.json();
 }
 
+export async function updateUser(
+  userId: string,
+  payload: { name?: string; phone?: string; preferred_language?: string }
+): Promise<UserRecord> {
+  const res = await fetch(`${API_BASE}/api/v1/users/${encodeURIComponent(userId)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new Error("Could not update profile");
+  }
+  return res.json();
+}
+
 export async function fetchLiveToken(): Promise<LiveTokenConfig> {
   const res = await fetch(`${API_BASE}/api/v1/token`, { method: "POST" });
   if (!res.ok) {
@@ -143,8 +158,9 @@ export async function analyzeSubmission(formData: FormData): Promise<AnalysisVer
   }
 }
 
-export async function fetchReports(): Promise<AnalysisVerdict[]> {
-  const res = await fetch(`${API_BASE}/api/v1/reports`);
+export async function fetchReports(userId?: string): Promise<AnalysisVerdict[]> {
+  const query = userId ? `?user_id=${encodeURIComponent(userId)}` : "";
+  const res = await fetch(`${API_BASE}/api/v1/reports${query}`);
   if (!res.ok) {
     throw new Error("Could not load history");
   }
@@ -188,6 +204,23 @@ export async function updateGuardianConsent(
   });
   if (!res.ok) {
     throw new Error("Could not update consent");
+  }
+  return res.json();
+}
+
+export async function deleteGuardian(guardianId: string): Promise<void> {
+  const res = await fetch(`${API_BASE}/api/v1/guardians/${encodeURIComponent(guardianId)}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    throw new Error("Could not delete guardian");
+  }
+}
+
+export async function fetchAlerts(userId: string): Promise<AlertRecord[]> {
+  const res = await fetch(`${API_BASE}/api/v1/alerts?user_id=${encodeURIComponent(userId)}`);
+  if (!res.ok) {
+    throw new Error("Could not load alert history");
   }
   return res.json();
 }

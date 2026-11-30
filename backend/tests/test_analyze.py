@@ -258,9 +258,11 @@ def test_get_reports_returns_past_transcripts_and_verdicts() -> None:
     app.dependency_overrides[get_db] = override_get_db
     try:
         with TestClient(app) as client:
-            resp = client.get("/api/v1/reports")
+            resp = client.get("/api/v1/reports?user_id=user-1")
     finally:
         app.dependency_overrides.clear()
 
     assert resp.status_code == 200
     assert resp.json()[0]["report_id"] == "rep-1"
+    executed_stmt = str(mock_session.execute.call_args.args[0])
+    assert "WHERE scam_reports.user_id" in executed_stmt

@@ -1,7 +1,7 @@
 import asyncio
 import uuid
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -89,10 +89,14 @@ async def analyze_submission(
 
 @router.get("/reports", response_model=list[AnalyzeResponse])
 async def list_reports(
+    user_id: str | None = Query(default=None),
     db: AsyncSession = Depends(get_db),
 ) -> list[AnalyzeResponse]:
-    """Return past transcripts and verdicts (never raw audio)."""
-    stmt = select(ScamReport).order_by(ScamReport.created_at.desc())
+    """Return past transcripts and verdicts (never raw audio), optionally filtered by user_id."""
+    stmt = select(ScamReport)
+    if user_id:
+        stmt = stmt.where(ScamReport.user_id == user_id)
+    stmt = stmt.order_by(ScamReport.created_at.desc())
     result = await db.execute(stmt)
     reports = result.scalars().all()
     return [

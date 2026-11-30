@@ -3,7 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PcmPlaybackQueue } from "../audio/pcmAudio";
 import { OfflineCard } from "../components/OfflineCard";
-import { analyzeSubmission, fetchLiveToken, runLiveTool } from "../services/api";
+import {
+  analyzeSubmission,
+  fetchLiveToken,
+  getActiveUserId,
+  runLiveTool,
+} from "../services/api";
 import { GeminiLiveSession, TranscriptEntry } from "../services/geminiLiveClient";
 
 function computeRmsLevel(pcm16Buffer: ArrayBuffer): number {
@@ -198,6 +203,10 @@ export function LiveCallPage() {
         const formData = new FormData();
         formData.append("text", fullTranscript);
         formData.append("source", "live_call");
+        const activeUserId = getActiveUserId();
+        if (activeUserId && activeUserId !== "demo-senior-1") {
+          formData.append("user_id", activeUserId);
+        }
         const verdict = await analyzeSubmission(formData);
         navigate("/verdict", { state: { verdict } });
         return;

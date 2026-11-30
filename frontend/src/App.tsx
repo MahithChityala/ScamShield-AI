@@ -19,8 +19,8 @@ export function AppRoutes() {
           <NavLink to="/check" className="nav-link">
             Check a Message
           </NavLink>
-          <NavLink to="/family" className="nav-link">
-            My Family
+          <NavLink to="/profile" className="nav-link">
+            My Profile &amp; Family
           </NavLink>
           <NavLink to="/history" className="nav-link">
             History
@@ -36,6 +36,7 @@ export function AppRoutes() {
         <Route path="/live" element={<LiveCallPage />} />
         <Route path="/verdict" element={<VerdictPage />} />
         <Route path="/check" element={<CheckMessagePage />} />
+        <Route path="/profile" element={<MyFamilyPage />} />
         <Route path="/family" element={<MyFamilyPage />} />
         <Route path="/history" element={<HistoryPage />} />
         <Route path="/pilot" element={<PilotDashboardPage />} />

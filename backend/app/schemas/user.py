@@ -11,6 +11,14 @@ class UserCreate(BaseModel):
     preferred_language: str | None = None
 
 
+class UserUpdate(BaseModel):
+    """Payload to update an existing senior user profile."""
+
+    name: str | None = None
+    phone: str | None = None
+    preferred_language: str | None = None
+
+
 class UserResponse(BaseModel):
     """Serialized senior user profile."""
 

@@ -118,8 +118,32 @@ describe("AppRoutes", () => {
     });
   });
 
-  it("renders Check a Message, My Family, and History screens", async () => {
-    vi.spyOn(api, "fetchGuardians").mockResolvedValue([]);
+  it("renders Check a Message, My Profile & Family, and History screens", async () => {
+    vi.spyOn(api, "fetchUsers").mockResolvedValue([
+      { id: "u-1", name: "Lakshmi", phone: "+919876543210", created_at: "2026-11-30T00:00:00Z" },
+    ]);
+    vi.spyOn(api, "fetchGuardians").mockResolvedValue([
+      {
+        id: "g-1",
+        user_id: "u-1",
+        name: "Ravi",
+        phone: "+919876543211",
+        consent: true,
+        created_at: "2026-11-30T00:00:00Z",
+      },
+    ]);
+    vi.spyOn(api, "fetchAlerts").mockResolvedValue([
+      {
+        id: "a-1",
+        user_id: "u-1",
+        guardian_id: "g-1",
+        channel: "whatsapp",
+        message: "Alert sent to Ravi",
+        consent_confirmed: true,
+        created_at: "2026-11-30T00:00:00Z",
+      },
+    ]);
+    const deleteSpy = vi.spyOn(api, "deleteGuardian").mockResolvedValue();
     vi.spyOn(api, "fetchReports").mockResolvedValue([
       {
         transcript: "Share OTP now",
@@ -144,11 +168,18 @@ describe("AppRoutes", () => {
     unmount();
 
     const familyRender = render(
-      <MemoryRouter initialEntries={["/family"]}>
+      <MemoryRouter initialEntries={["/profile"]}>
         <AppRoutes />
       </MemoryRouter>
     );
-    expect(screen.getByRole("heading", { name: /my family/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /my profile & family/i })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText(/alert sent to ravi/i)).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: /remove ravi/i }));
+    await waitFor(() => {
+      expect(deleteSpy).toHaveBeenCalledWith("g-1");
+    });
     familyRender.unmount();
 
     render(

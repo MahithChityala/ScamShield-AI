@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { analyzeSubmission } from "../services/api";
+import { analyzeSubmission, getActiveUserId } from "../services/api";
 
 export function CheckMessagePage() {
   const navigate = useNavigate();
@@ -27,6 +27,10 @@ export function CheckMessagePage() {
         formData.append("file", file);
       }
       formData.append("source", "check_message");
+      const activeUserId = getActiveUserId();
+      if (activeUserId && activeUserId !== "demo-senior-1") {
+        formData.append("user_id", activeUserId);
+      }
       const verdict = await analyzeSubmission(formData);
       navigate("/verdict", { state: { verdict } });
     } catch {
