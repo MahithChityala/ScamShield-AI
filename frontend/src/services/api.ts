@@ -65,17 +65,45 @@ export interface PilotMetrics {
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
 const ACTIVE_USER_KEY = "scamshield_active_user_id";
+const LOGGED_OUT_KEY = "scamshield_logged_out";
+export const AUTH_CHANGE_EVENT = "scamshield-auth-change";
+
+function notifyAuthChange(): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
+  }
+}
+
+export function isLoggedOut(): boolean {
+  if (typeof window === "undefined") {
+    return false;
+  }
+  return window.localStorage.getItem(LOGGED_OUT_KEY) === "true";
+}
 
 export function getActiveUserId(): string {
   if (typeof window === "undefined") {
     return "demo-senior-1";
+  }
+  if (isLoggedOut()) {
+    return "";
   }
   return window.localStorage.getItem(ACTIVE_USER_KEY) || "demo-senior-1";
 }
 
 export function setActiveUserId(userId: string): void {
   if (typeof window !== "undefined") {
+    window.localStorage.removeItem(LOGGED_OUT_KEY);
     window.localStorage.setItem(ACTIVE_USER_KEY, userId);
+    notifyAuthChange();
+  }
+}
+
+export function logoutUser(): void {
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(LOGGED_OUT_KEY, "true");
+    window.localStorage.removeItem(ACTIVE_USER_KEY);
+    notifyAuthChange();
   }
 }
 

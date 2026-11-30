@@ -26,6 +26,8 @@ import {
   fetchUsers,
   getActiveUserId,
   GuardianRecord,
+  isLoggedOut,
+  logoutUser,
   setActiveUserId,
   updateGuardianConsent,
   updateUser,
@@ -35,13 +37,13 @@ import {
 export function MyFamilyPage() {
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [activeUserId, setLocalUserId] = useState<string>(() => getActiveUserId());
+  const [loggedOut, setLoggedOut] = useState<boolean>(() => isLoggedOut());
   const [editName, setEditName] = useState("");
   const [editPhone, setEditPhone] = useState("");
   const [editLang, setEditLang] = useState("");
 
   const [userName, setUserName] = useState("");
   const [userPhone, setUserPhone] = useState("");
-  const [showCreateForm, setShowCreateForm] = useState<boolean>(false);
 
   const [guardians, setGuardians] = useState<GuardianRecord[]>([]);
   const [alerts, setAlerts] = useState<AlertRecord[]>([]);
@@ -71,14 +73,20 @@ export function MyFamilyPage() {
     try {
       const userList = await fetchUsers();
       setUsers(userList);
+      if (isLoggedOut() || userList.length === 0) {
+        setGuardians([]);
+        setAlerts([]);
+        return;
+      }
       let resolvedId = targetUserId ?? activeUserId;
-      if (userList.length > 0 && !userList.some((u) => u.id === resolvedId)) {
+      if (!userList.some((u) => u.id === resolvedId)) {
         resolvedId = userList[0].id;
       }
       const matched = userList.find((u) => u.id === resolvedId);
       if (matched) {
         setActiveUserId(resolvedId);
         setLocalUserId(resolvedId);
+        setLoggedOut(false);
         syncEditFields(matched);
         await loadUserScopedData(resolvedId);
       } else {
@@ -99,12 +107,24 @@ export function MyFamilyPage() {
     setStatusMessage("");
     setActiveUserId(newUserId);
     setLocalUserId(newUserId);
+    setLoggedOut(false);
     syncEditFields(users.find((u) => u.id === newUserId));
     try {
       await loadUserScopedData(newUserId);
     } catch {
       setError("Could not load family contacts for this profile.");
     }
+  };
+
+  const handleLogout = () => {
+    logoutUser();
+    setLoggedOut(true);
+    setLocalUserId("");
+    setGuardians([]);
+    setAlerts([]);
+    syncEditFields(undefined);
+    setError("");
+    setStatusMessage("You have logged out. Log in or create a new profile.");
   };
 
   const handleUpdateProfile = async (e: FormEvent) => {
@@ -142,13 +162,13 @@ export function MyFamilyPage() {
       setUsers((prev) => [...prev, created]);
       setActiveUserId(created.id);
       setLocalUserId(created.id);
+      setLoggedOut(false);
       syncEditFields(created);
       setGuardians([]);
       setAlerts([]);
       setUserName("");
       setUserPhone("");
-      setShowCreateForm(false);
-      setStatusMessage(`Switched to new profile: ${created.name}`);
+      setStatusMessage(`Logged in as ${created.name}`);
     } catch {
       setError("Could not create user profile right now.");
     }
@@ -159,8 +179,8 @@ export function MyFamilyPage() {
     if (!name.trim() || !phone.trim()) {
       return;
     }
-    if (users.length === 0) {
-      setError("Please create your profile above first before adding family contacts.");
+    if (loggedOut || users.length === 0 || !activeUserId) {
+      setError("Please create your profile or log in above first before adding family contacts.");
       return;
     }
     setError("");
@@ -202,6 +222,8 @@ export function MyFamilyPage() {
     }
   };
 
+  const isAuthenticated = !loggedOut && users.length > 0 && Boolean(activeUserId);
+
   return (
     <Stack component="main" spacing={2.5}>
       <Paper elevation={0} sx={{ p: { xs: 2.5, md: 3.5 }, borderRadius: 4, border: "1px solid #e2e8f0" }}>
@@ -219,98 +241,97 @@ export function MyFamilyPage() {
           sx={{ p: 2.5, borderRadius: 3, bgcolor: "#f8fbff" }}
         >
           <Stack spacing={2}>
-            <Typography variant="h3">Who Is Using ScamShield?</Typography>
-
-            {users.length > 0 && (
-              <>
-                <FormControl fullWidth sx={{ bgcolor: "#fff" }}>
-                  <InputLabel id="active-user-label">Active Profile</InputLabel>
-                  <Select
-                    labelId="active-user-label"
-                    label="Active Profile"
-                    value={activeUserId}
-                    onChange={(e) => void handleSelectUser(e.target.value)}
-                  >
-                    {users.map((u) => (
-                      <MenuItem key={u.id} value={u.id}>
-                        {u.name} {u.phone ? `(${u.phone})` : ""}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-
-                <Stack component="form" spacing={1.5} onSubmit={handleUpdateProfile}>
-                  <TextField
-                    id="edit-user-name"
-                    label="Edit Name"
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
-                    required
-                    sx={{ bgcolor: "#fff" }}
-                  />
-                  <TextField
-                    id="edit-user-phone"
-                    label="Edit Phone"
-                    value={editPhone}
-                    onChange={(e) => setEditPhone(e.target.value)}
-                    sx={{ bgcolor: "#fff" }}
-                  />
-                  <TextField
-                    id="edit-user-lang"
-                    label="Fallback Language (Optional)"
-                    value={editLang}
-                    onChange={(e) => setEditLang(e.target.value)}
-                    placeholder="e.g. te-IN, hi-IN, en-IN"
-                    sx={{ bgcolor: "#fff" }}
-                  />
-                  <Box>
-                    <Button type="submit" variant="outlined">
-                      Save Profile Changes
-                    </Button>
-                  </Box>
-                </Stack>
-              </>
-            )}
-
-            <Divider />
-
-            {users.length > 0 && !showCreateForm ? (
-              <Box>
-                <Button variant="outlined" onClick={() => setShowCreateForm(true)}>
-                  + Add Another Profile
+            <Stack direction="row" spacing={2} sx={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}>
+              <Typography variant="h3">
+                {isAuthenticated ? "Your Profile" : "Log In or Create Your Profile"}
+              </Typography>
+              {isAuthenticated && (
+                <Button variant="outlined" color="secondary" onClick={handleLogout}>
+                  Log Out
                 </Button>
-              </Box>
-            ) : (
-              <Stack component="form" spacing={1.5} onSubmit={handleCreateUser}>
-                <Typography variant="h3">Create New Profile</Typography>
+              )}
+            </Stack>
+
+            {isAuthenticated ? (
+              <Stack component="form" spacing={1.5} onSubmit={handleUpdateProfile}>
                 <TextField
-                  id="user-name"
-                  label="Your Name (New Profile)"
-                  value={userName}
-                  onChange={(e) => setUserName(e.target.value)}
-                  placeholder="e.g. Lakshmi Devi"
+                  id="edit-user-name"
+                  label="Edit Name"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
                   required
                   sx={{ bgcolor: "#fff" }}
                 />
                 <TextField
-                  id="user-phone"
-                  label="Your Phone (Optional)"
-                  value={userPhone}
-                  onChange={(e) => setUserPhone(e.target.value)}
-                  placeholder="+919876543210"
+                  id="edit-user-phone"
+                  label="Edit Phone"
+                  value={editPhone}
+                  onChange={(e) => setEditPhone(e.target.value)}
                   sx={{ bgcolor: "#fff" }}
                 />
-                <Stack direction="row" spacing={1.5}>
-                  <Button type="submit" variant="contained">
-                    Create Profile
+                <TextField
+                  id="edit-user-lang"
+                  label="Fallback Language (Optional)"
+                  value={editLang}
+                  onChange={(e) => setEditLang(e.target.value)}
+                  placeholder="e.g. te-IN, hi-IN, en-IN"
+                  sx={{ bgcolor: "#fff" }}
+                />
+                <Box>
+                  <Button type="submit" variant="outlined">
+                    Save Profile Changes
                   </Button>
-                  {users.length > 0 && (
-                    <Button variant="outlined" onClick={() => setShowCreateForm(false)}>
-                      Cancel
-                    </Button>
-                  )}
-                </Stack>
+                </Box>
               </Stack>
+            ) : (
+              <>
+                {users.length > 0 && (
+                  <>
+                    <FormControl fullWidth sx={{ bgcolor: "#fff" }}>
+                      <InputLabel id="login-user-label">Log In to Existing Profile</InputLabel>
+                      <Select
+                        labelId="login-user-label"
+                        label="Log In to Existing Profile"
+                        value=""
+                        onChange={(e) => void handleSelectUser(e.target.value)}
+                      >
+                        {users.map((u) => (
+                          <MenuItem key={u.id} value={u.id}>
+                            {u.name} {u.phone ? `(${u.phone})` : ""}
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    </FormControl>
+                    <Divider />
+                  </>
+                )}
+
+                <Stack component="form" spacing={1.5} onSubmit={handleCreateUser}>
+                  <Typography variant="h3">Create New Profile</Typography>
+                  <TextField
+                    id="user-name"
+                    label="Your Name (New Profile)"
+                    value={userName}
+                    onChange={(e) => setUserName(e.target.value)}
+                    placeholder="e.g. Lakshmi Devi"
+                    required
+                    sx={{ bgcolor: "#fff" }}
+                  />
+                  <TextField
+                    id="user-phone"
+                    label="Your Phone (Optional)"
+                    value={userPhone}
+                    onChange={(e) => setUserPhone(e.target.value)}
+                    placeholder="+919876543210"
+                    sx={{ bgcolor: "#fff" }}
+                  />
+                  <Box>
+                    <Button type="submit" variant="contained">
+                      Create Profile
+                    </Button>
+                  </Box>
+                </Stack>
+              </>
             )}
           </Stack>
         </Paper>

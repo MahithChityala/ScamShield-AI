@@ -284,4 +284,49 @@ describe("AppRoutes", () => {
       expect(screen.getByLabelText(/choose family member/i)).toBeInTheDocument();
     });
   });
+
+  it("blocks recording on /live when no users exist and hides Create New Profile until Log Out", async () => {
+    window.localStorage.clear();
+    vi.spyOn(api, "fetchUsers").mockResolvedValue([]);
+    const liveTokenSpy = vi.spyOn(api, "fetchLiveToken");
+
+    const liveRender = render(
+      <MemoryRouter initialEntries={["/live"]}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/please create your profile or log in before starting a voice recording/i)
+      ).toBeInTheDocument();
+    });
+    expect(liveTokenSpy).not.toHaveBeenCalled();
+    liveRender.unmount();
+
+    vi.spyOn(api, "fetchUsers").mockResolvedValue([
+      { id: "u-1", name: "Lakshmi", phone: "+919876543210", created_at: "2026-11-30T00:00:00Z" },
+    ]);
+    vi.spyOn(api, "fetchGuardians").mockResolvedValue([]);
+    vi.spyOn(api, "fetchAlerts").mockResolvedValue([]);
+
+    render(
+      <MemoryRouter initialEntries={["/profile"]}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /log out/i })).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("heading", { name: /create new profile/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /log out/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: /create new profile/i })).toBeInTheDocument();
+      expect(screen.getByLabelText(/log in to existing profile/i)).toBeInTheDocument();
+    });
+    window.localStorage.clear();
+  });
 });

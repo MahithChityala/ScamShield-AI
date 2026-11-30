@@ -24,7 +24,7 @@ import { LiveCallPage } from "./pages/LiveCallPage";
 import { MyFamilyPage } from "./pages/MyFamilyPage";
 import { PilotDashboardPage } from "./pages/PilotDashboardPage";
 import { VerdictPage } from "./pages/VerdictPage";
-import { fetchUsers, getActiveUserId } from "./services/api";
+import { AUTH_CHANGE_EVENT, fetchUsers, getActiveUserId, isLoggedOut } from "./services/api";
 import { scamShieldTheme } from "./theme/muiTheme";
 
 const SIDEBAR_WIDTH = 264;
@@ -56,13 +56,25 @@ export function AppRoutes() {
   }, []);
 
   useEffect(() => {
-    const activeId = getActiveUserId();
-    fetchUsers()
-      .then((users) => {
-        const match = users.find((u) => u.id === activeId) ?? users[0];
-        setActiveUserName(match ? match.name : "Set Profile");
-      })
-      .catch(() => {});
+    const syncActiveUser = () => {
+      if (isLoggedOut()) {
+        setActiveUserName("Set Profile");
+        return;
+      }
+      const activeId = getActiveUserId();
+      fetchUsers()
+        .then((users) => {
+          const match = users.find((u) => u.id === activeId) ?? users[0];
+          setActiveUserName(match ? match.name : "Set Profile");
+        })
+        .catch(() => {});
+    };
+
+    syncActiveUser();
+    window.addEventListener(AUTH_CHANGE_EVENT, syncActiveUser);
+    return () => {
+      window.removeEventListener(AUTH_CHANGE_EVENT, syncActiveUser);
+    };
   }, [location.pathname]);
 
   const sidebarContent = (
@@ -108,7 +120,7 @@ export function AppRoutes() {
             const isActive = item.end
               ? location.pathname === item.to
               : location.pathname.startsWith(item.to) ||
-                (item.to === "/profile" && location.pathname === "/family");
+              (item.to === "/profile" && location.pathname === "/family");
             return (
               <ListItemButton
                 key={item.to}

@@ -7,7 +7,9 @@ import { OfflineCard } from "../components/OfflineCard";
 import {
   analyzeSubmission,
   fetchLiveToken,
+  fetchUsers,
   getActiveUserId,
+  isLoggedOut,
   recordPilotLog,
   runLiveTool,
 } from "../services/api";
@@ -29,7 +31,7 @@ function computeRmsLevel(pcm16Buffer: ArrayBuffer): number {
 
 export function LiveCallPage() {
   const navigate = useNavigate();
-  const [status, setStatus] = useState<"connecting" | "listening" | "noisy" | "error">("connecting");
+  const [status, setStatus] = useState<"connecting" | "listening" | "noisy" | "error" | "profile_required">("connecting");
   const [statusDetail, setStatusDetail] = useState<string>("");
   const [detectedLanguage, setDetectedLanguage] = useState<string>("Detecting...");
   const [micLevel, setMicLevel] = useState<number>(0);
@@ -68,6 +70,24 @@ export function LiveCallPage() {
     setStatusDetail("");
     setMicLevel(0);
     setChunksSent(0);
+
+    if (isLoggedOut()) {
+      setStatus("profile_required");
+      return;
+    }
+
+    try {
+      const users = await fetchUsers();
+      if (isStale()) {
+        return;
+      }
+      if (users.length === 0) {
+        setStatus("profile_required");
+        return;
+      }
+    } catch {
+      // Allow fallback to live-token / offline handling when /users is unreachable
+    }
 
     let playbackCtx: AudioContext | null = null;
     let playback: PcmPlaybackQueue | null = null;
@@ -291,6 +311,19 @@ export function LiveCallPage() {
             sx={{ fontWeight: 700 }}
           />
         </Stack>
+
+        {status === "profile_required" && (
+          <Alert severity="warning" sx={{ borderRadius: 3 }}>
+            <Typography>
+              Please create your profile or log in before starting a voice recording.
+            </Typography>
+            <Stack direction="row" spacing={1.5} sx={{ mt: 1.5 }}>
+              <Button variant="contained" onClick={() => navigate("/profile")}>
+                Go to My Profile
+              </Button>
+            </Stack>
+          </Alert>
+        )}
 
         {status === "connecting" && <Typography>Connecting calmly to ScamShield...</Typography>}
 

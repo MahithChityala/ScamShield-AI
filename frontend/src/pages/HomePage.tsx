@@ -1,4 +1,4 @@
-import { Box, Card, CardActionArea, CardContent, Chip, Paper, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, Card, CardActionArea, CardContent, Chip, Paper, Stack, Typography } from "@mui/material";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -141,7 +141,7 @@ export function HomePage({ activeUserName }: HomePageProps) {
               type="button"
               className="giant-mic-btn"
               aria-label="Talk to ScamShield"
-              onClick={() => navigate("/live")}
+              onClick={() => navigate(hasProfile ? "/live" : "/profile")}
             >
               <Mic size={58} aria-hidden="true" />
               <span>Tap and Speak</span>
@@ -157,6 +157,25 @@ export function HomePage({ activeUserName }: HomePageProps) {
           <Typography variant="body1" color="text.secondary">
             Speak in Telugu, Hindi, Tamil, Kannada or English — auto-detected
           </Typography>
+
+          {!hasProfile && (
+            <Alert
+              severity="warning"
+              sx={{ width: "100%", borderRadius: 3, textAlign: "left", alignItems: "center" }}
+              action={
+                <Button
+                  color="inherit"
+                  size="small"
+                  variant="outlined"
+                  onClick={() => navigate("/profile")}
+                >
+                  Create Profile
+                </Button>
+              }
+            >
+              Please create or log in to your profile first before starting a recording.
+            </Alert>
+          )}
 
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", justifyContent: "center" }}>
             {LANGUAGES_SUPPORTED.map((lang) => (
