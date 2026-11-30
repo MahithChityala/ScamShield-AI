@@ -1,5 +1,5 @@
 import { Alert, Box, Button, Chip, Paper, Stack, Typography } from "@mui/material";
-import { PhoneOff, RefreshCw } from "lucide-react";
+import { AudioLines, Ear, Languages, Mic, PhoneOff, RefreshCw, RotateCcw, Users, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PcmPlaybackQueue } from "../audio/pcmAudio";
@@ -29,22 +29,32 @@ function computeRmsLevel(pcm16Buffer: ArrayBuffer): number {
   return Math.min(100, Math.round(rms * 400));
 }
 
-export function LiveCallPage() {
+interface LiveCallPageProps {
+  activeUserName?: string;
+}
+
+export function LiveCallPage({ activeUserName }: LiveCallPageProps) {
   const navigate = useNavigate();
   const [status, setStatus] = useState<"connecting" | "listening" | "noisy" | "error" | "profile_required">("connecting");
   const [statusDetail, setStatusDetail] = useState<string>("");
   const [detectedLanguage, setDetectedLanguage] = useState<string>("Detecting...");
   const [micLevel, setMicLevel] = useState<number>(0);
-  const [chunksSent, setChunksSent] = useState<number>(0);
+  const [isAiSpeaking, setIsAiSpeaking] = useState<boolean>(false);
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([]);
   const [liveWaLink, setLiveWaLink] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState<boolean>(false);
   const sessionRef = useRef<GeminiLiveSession | null>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
+  const speakingTimerRef = useRef<number | null>(null);
   const attemptIdRef = useRef<number>(0);
 
   const cleanupResources = () => {
     attemptIdRef.current += 1;
+    if (speakingTimerRef.current !== null) {
+      window.clearTimeout(speakingTimerRef.current);
+      speakingTimerRef.current = null;
+    }
+    setIsAiSpeaking(false);
     cleanupRef.current?.();
     cleanupRef.current = null;
     sessionRef.current?.close();
@@ -69,7 +79,7 @@ export function LiveCallPage() {
     setStatus("connecting");
     setStatusDetail("");
     setMicLevel(0);
-    setChunksSent(0);
+    setIsAiSpeaking(false);
 
     if (isLoggedOut()) {
       setStatus("profile_required");
@@ -133,6 +143,9 @@ export function LiveCallPage() {
         },
         onTranscript: (entry) => {
           if (!isStale()) {
+            if (entry.speaker === "user") {
+              setIsAiSpeaking(false);
+            }
             appendTranscript(entry);
           }
         },
@@ -145,6 +158,14 @@ export function LiveCallPage() {
           if (isStale()) {
             return;
           }
+          setIsAiSpeaking(true);
+          if (speakingTimerRef.current !== null) {
+            window.clearTimeout(speakingTimerRef.current);
+          }
+          speakingTimerRef.current = window.setTimeout(() => {
+            setIsAiSpeaking(false);
+            speakingTimerRef.current = null;
+          }, 1500);
           if (playbackCtx?.state === "suspended") {
             void playbackCtx.resume();
           }
@@ -213,7 +234,6 @@ export function LiveCallPage() {
             return;
           }
           setMicLevel(computeRmsLevel(event.data));
-          setChunksSent((c) => c + 1);
           session?.sendAudioChunk(event.data);
         };
         source.connect(workletNode);
@@ -292,101 +312,249 @@ export function LiveCallPage() {
     });
   };
 
-  const waveHeights = [0.35, 0.7, 1.0, 0.8, 0.45];
+  const handleSayItAgain = () => {
+    if (sessionRef.current) {
+      sessionRef.current.sendTextTurn("Could you please repeat your last question briefly?");
+      return;
+    }
+    const lastAiMsg = [...transcript].reverse().find((t) => t.speaker !== "user")?.text;
+    if (lastAiMsg && typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(new SpeechSynthesisUtterance(lastAiMsg));
+    }
+  };
+
+  const userDisplayName =
+    activeUserName && activeUserName !== "Set Profile" ? `You (${activeUserName})` : "You";
 
   return (
-    <Paper elevation={0} sx={{ p: { xs: 2.5, md: 3.5 }, borderRadius: 4, border: "1px solid #e2e8f0" }}>
-      <Stack spacing={2.5}>
+    <Stack component="main" spacing={2.5}>
+      <Stack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
+        <AudioLines size={24} color="#1d4ed8" aria-hidden="true" />
+        <Typography variant="h2" sx={{ fontWeight: 700 }}>
+          Live Voice Session
+        </Typography>
+      </Stack>
+
+      {status === "profile_required" && (
+        <Alert severity="warning" sx={{ borderRadius: 3 }}>
+          <Typography>
+            Please create your profile or log in before starting a voice recording.
+          </Typography>
+          <Stack direction="row" spacing={1.5} sx={{ mt: 1.5 }}>
+            <Button variant="contained" onClick={() => navigate("/profile")}>
+              Go to My Profile
+            </Button>
+          </Stack>
+        </Alert>
+      )}
+
+      {(status === "connecting" || status === "listening") && (
+        <Paper
+          elevation={0}
+          aria-label="Microphone activity"
+          sx={{
+            p: { xs: 2.5, md: 3.5 },
+            borderRadius: 4,
+            border: "1px solid #e2e8f0",
+            bgcolor: "#ffffff",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 2.5,
+          }}
+        >
+          <Stack direction="row" spacing={1.5} useFlexGap sx={{ flexWrap: "wrap", justifyContent: "center" }}>
+            <Chip
+              icon={<Languages size={16} aria-hidden="true" />}
+              label={`Detected: ${detectedLanguage}`}
+              aria-label="Detected language"
+              sx={{
+                fontWeight: 700,
+                bgcolor: "#e0e7ff",
+                color: "#1e40af",
+                px: 1,
+                "& .MuiChip-icon": { color: "#1e40af" },
+              }}
+            />
+            <Chip
+              icon={isAiSpeaking ? <Volume2 size={16} aria-hidden="true" /> : <Ear size={16} aria-hidden="true" />}
+              label={
+                status === "connecting"
+                  ? "Connecting..."
+                  : isAiSpeaking
+                  ? "Speaking (Green)"
+                  : "Listening (Blue)"
+              }
+              sx={{
+                fontWeight: 700,
+                bgcolor: isAiSpeaking ? "#dcfce7" : "#e0f2fe",
+                color: isAiSpeaking ? "#15803d" : "#0369a1",
+                px: 1,
+                "& .MuiChip-icon": { color: isAiSpeaking ? "#15803d" : "#0369a1" },
+              }}
+            />
+          </Stack>
+
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            spacing={3}
+            sx={{ alignItems: "center", justifyContent: "center" }}
+          >
+            <Box
+              sx={{
+                width: 146,
+                height: 146,
+                borderRadius: "50%",
+                bgcolor: isAiSpeaking ? "#16a34a" : "#0044a9",
+                color: "#ffffff",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 0.75,
+                boxShadow: `0 0 0 ${Math.min(18, Math.round(micLevel / 6))}px ${
+                  isAiSpeaking ? "rgba(22, 163, 74, 0.16)" : "rgba(0, 68, 169, 0.14)"
+                }`,
+                transition: "background-color 0.25s ease, box-shadow 0.15s ease",
+              }}
+            >
+              {isAiSpeaking ? (
+                <Volume2 size={36} aria-hidden="true" />
+              ) : (
+                <Mic size={36} aria-hidden="true" />
+              )}
+              <Typography sx={{ fontWeight: 700, fontSize: "1rem", color: "#ffffff" }}>
+                {status === "connecting"
+                  ? "Connecting..."
+                  : isAiSpeaking
+                  ? "Speaking..."
+                  : "Listening..."}
+              </Typography>
+            </Box>
+
+            <Paper
+              variant="outlined"
+              sx={{
+                p: 2,
+                borderRadius: 3,
+                bgcolor: "#f8fafc",
+                borderColor: "#cbd5e1",
+                maxWidth: 250,
+              }}
+            >
+              <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 0.5 }}>
+                <Users size={18} color="#15803d" aria-hidden="true" />
+                <Typography sx={{ fontWeight: 700, color: "#15803d" }}>
+                  Interrupt Anytime
+                </Typography>
+              </Stack>
+              <Typography variant="body2" color="text.secondary">
+                Circle turns green when ScamShield speaks. Just talk to interrupt anytime.
+              </Typography>
+            </Paper>
+          </Stack>
+
+          <Typography variant="h3" sx={{ fontWeight: 700, textAlign: "center", color: "text.primary" }}>
+            {status === "connecting"
+              ? "Connecting calmly to ScamShield..."
+              : '"Tell me what happened. Take your time."'}
+          </Typography>
+        </Paper>
+      )}
+
+      {(status === "noisy" || status === "error") && (
+        <Alert severity="warning" sx={{ borderRadius: 3 }}>
+          <Typography>
+            {status === "noisy"
+              ? "The line sounds noisy. You can retry or check a message instead."
+              : "Live voice could not connect right now. You can retry or upload a message."}
+          </Typography>
+          {statusDetail && <Typography sx={{ mt: 0.5 }}>{statusDetail}</Typography>}
+          <Stack direction="row" spacing={1.5} useFlexGap sx={{ mt: 1.5, flexWrap: "wrap" }}>
+            <Button
+              variant="contained"
+              startIcon={<RefreshCw size={20} aria-hidden="true" />}
+              onClick={() => void startSession()}
+            >
+              Retry Voice
+            </Button>
+            <Button variant="outlined" onClick={() => navigate("/check")}>
+              Check a Message
+            </Button>
+          </Stack>
+        </Alert>
+      )}
+
+      <Paper
+        elevation={0}
+        sx={{
+          p: { xs: 2.5, md: 3 },
+          borderRadius: 4,
+          border: "1px solid #e2e8f0",
+          bgcolor: "#ffffff",
+        }}
+        aria-live="polite"
+      >
         <Stack
           direction="row"
           spacing={1}
-          sx={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}
+          sx={{ justifyContent: "space-between", alignItems: "center", mb: 2 }}
         >
-          <Typography variant="h2">Live Call</Typography>
-          <Chip
-            label={`Language: ${detectedLanguage}`}
-            aria-label="Detected language"
-            color="primary"
-            variant="outlined"
-            sx={{ fontWeight: 700 }}
-          />
+          <Typography variant="h3" sx={{ fontWeight: 700 }}>
+            Live Transcript
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Audio is never saved
+          </Typography>
         </Stack>
 
-        {status === "profile_required" && (
-          <Alert severity="warning" sx={{ borderRadius: 3 }}>
-            <Typography>
-              Please create your profile or log in before starting a voice recording.
-            </Typography>
-            <Stack direction="row" spacing={1.5} sx={{ mt: 1.5 }}>
-              <Button variant="contained" onClick={() => navigate("/profile")}>
-                Go to My Profile
-              </Button>
-            </Stack>
-          </Alert>
+        {transcript.length === 0 ? (
+          <Typography color="text.secondary">Waiting for speech...</Typography>
+        ) : (
+          <Stack spacing={1.5}>
+            {transcript.map((item, idx) => {
+              const isUser = item.speaker === "user";
+              return (
+                <Box
+                  key={`${item.speaker}-${idx}`}
+                  sx={{
+                    display: "flex",
+                    justifyContent: isUser ? "flex-end" : "flex-start",
+                  }}
+                >
+                  <Paper
+                    elevation={0}
+                    sx={{
+                      p: 2,
+                      borderRadius: 3,
+                      maxWidth: "82%",
+                      bgcolor: isUser ? "#f1f5f9" : "#eef4ff",
+                      border: "1px solid",
+                      borderColor: isUser ? "#cbd5e1" : "#dbeafe",
+                    }}
+                  >
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        fontWeight: 700,
+                        color: isUser ? "text.secondary" : "primary.main",
+                        mb: 0.5,
+                      }}
+                    >
+                      {isUser ? userDisplayName : "ScamShield AI"}
+                    </Typography>
+                    <Typography variant="body1">{item.text}</Typography>
+                  </Paper>
+                </Box>
+              );
+            })}
+          </Stack>
         )}
+      </Paper>
 
-        {status === "connecting" && <Typography>Connecting calmly to ScamShield...</Typography>}
-
-        {status === "listening" && (
-          <Paper
-            variant="outlined"
-            aria-label="Microphone activity"
-            sx={{
-              p: 2.5,
-              borderRadius: 3,
-              borderColor: "primary.main",
-              bgcolor: "#f8fbff",
-              textAlign: "center",
-            }}
-          >
-            <div className="voice-waves" aria-hidden="true">
-              {waveHeights.map((factor, idx) => {
-                const barHeight = Math.max(12, Math.round(12 + (micLevel / 100) * 44 * factor));
-                return <span key={idx} className="voice-bar" style={{ height: `${barHeight}px` }} />;
-              })}
-            </div>
-            <Typography sx={{ mt: 1 }}>
-              Listening — speak in your own language ({chunksSent} audio chunks sent)
-            </Typography>
-          </Paper>
-        )}
-
-        {(status === "noisy" || status === "error") && (
-          <Alert severity="warning" sx={{ borderRadius: 3 }}>
-            <Typography>
-              {status === "noisy"
-                ? "The line sounds noisy. You can retry or check a message instead."
-                : "Live voice could not connect right now. You can retry or upload a message."}
-            </Typography>
-            {statusDetail && <Typography sx={{ mt: 0.5 }}>{statusDetail}</Typography>}
-            <Stack direction="row" spacing={1.5} useFlexGap sx={{ mt: 1.5, flexWrap: "wrap" }}>
-              <Button
-                variant="contained"
-                startIcon={<RefreshCw size={20} aria-hidden="true" />}
-                onClick={() => void startSession()}
-              >
-                Retry Voice
-              </Button>
-              <Button variant="outlined" onClick={() => navigate("/check")}>
-                Check a Message
-              </Button>
-            </Stack>
-          </Alert>
-        )}
-
-        <Paper variant="outlined" sx={{ p: 2, borderRadius: 3, minHeight: 110 }} aria-live="polite">
-          {transcript.length === 0 ? (
-            <Typography color="text.secondary">Waiting for speech...</Typography>
-          ) : (
-            transcript.map((item, idx) => (
-              <Typography key={`${item.speaker}-${idx}`} sx={{ mb: 1 }}>
-                <strong>{item.speaker === "user" ? "You" : "ScamShield"}:</strong> {item.text}
-              </Typography>
-            ))
-          )}
-        </Paper>
-
-        {liveWaLink && (
+      {liveWaLink && (
+        <Box>
           <Button
             variant="contained"
             component="a"
@@ -396,22 +564,37 @@ export function LiveCallPage() {
           >
             Open WhatsApp Alert
           </Button>
-        )}
-
-        <Box>
-          <Button
-            variant="contained"
-            color="error"
-            startIcon={<PhoneOff size={20} aria-hidden="true" />}
-            onClick={() => void handleFinish()}
-            disabled={analyzing}
-          >
-            {analyzing ? "Creating Your Report..." : "End & See Verdict"}
-          </Button>
         </Box>
+      )}
 
-        {status === "error" && <OfflineCard />}
+      <Stack
+        direction="row"
+        spacing={2}
+        sx={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}
+      >
+        <Button
+          variant="outlined"
+          startIcon={<RotateCcw size={18} aria-hidden="true" />}
+          onClick={handleSayItAgain}
+          disabled={status !== "listening"}
+          sx={{ borderRadius: 999, px: 3, bgcolor: "#ffffff" }}
+        >
+          Say It Again
+        </Button>
+
+        <Button
+          variant="contained"
+          color="error"
+          startIcon={<PhoneOff size={18} aria-hidden="true" />}
+          onClick={() => void handleFinish()}
+          disabled={analyzing}
+          sx={{ borderRadius: 999, px: 3.5 }}
+        >
+          {analyzing ? "Creating Your Report..." : "End Call"}
+        </Button>
       </Stack>
-    </Paper>
+
+      {status === "error" && <OfflineCard />}
+    </Stack>
   );
 }

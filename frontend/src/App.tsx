@@ -67,7 +67,7 @@ export function AppRoutes() {
           const match = users.find((u) => u.id === activeId) ?? users[0];
           setActiveUserName(match ? match.name : "Set Profile");
         })
-        .catch(() => {});
+        .catch(() => { });
     };
 
     syncActiveUser();
@@ -280,7 +280,7 @@ export function AppRoutes() {
           <Box sx={{ flexGrow: 1 }}>
             <Routes>
               <Route path="/" element={<HomePage activeUserName={activeUserName} />} />
-              <Route path="/live" element={<LiveCallPage />} />
+              <Route path="/live" element={<LiveCallPage activeUserName={activeUserName} />} />
               <Route path="/verdict" element={<VerdictPage />} />
               <Route path="/check" element={<CheckMessagePage />} />
               <Route path="/profile" element={<MyFamilyPage />} />
