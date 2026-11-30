@@ -264,6 +264,10 @@ export function AppRoutes() {
                     Safety Verdict
                   </Typography>
                 </Stack>
+              ) : location.pathname === "/check" ? (
+                <Typography variant="h2" sx={{ fontSize: "1.05rem", fontWeight: 700 }}>
+                  Message &amp; Link Safety Check
+                </Typography>
               ) : (
                 <Typography
                   variant="h2"
